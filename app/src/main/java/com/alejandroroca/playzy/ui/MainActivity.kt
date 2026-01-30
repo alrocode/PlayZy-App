@@ -1,4 +1,4 @@
-package com.alejandroroca.playzy
+package com.alejandroroca.playzy.ui
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
