@@ -1,0 +1,16 @@
+# No queremos que estos huesos pesados suban a ningún lado
+.gradle/
+build/
+captures/
+
+# Archivos locales y secretos (como tu falta de ganas de estudiar)
+local.properties
+.DS_Store
+
+# Configuraciones de Android Studio
+.idea/
+*.iml
+.navigation/
+
+# Logs y basura varia
+*.log
