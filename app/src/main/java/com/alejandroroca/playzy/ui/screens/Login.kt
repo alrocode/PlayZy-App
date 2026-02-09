@@ -1,26 +1,20 @@
 package com.alejandroroca.playzy.ui.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Button
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
+// Importa TODO lo de diseño (Column, Row, Spacer, padding...)
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.*
+// Importa TODO lo de Material 3 (Button, Text, Checkbox, TextField...)
+import androidx.compose.material3.*
+// Importa TODO lo de la lógica (remember, mutableStateOf, getValue...)
+import androidx.compose.runtime.*
+// Importa TODO lo de UI básico (Alignment, Modifier...)
+import androidx.compose.ui.*
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.input.* // Para las contraseñas
+import androidx.compose.ui.tooling.preview.Preview
+import com.alejandroroca.playzy.R
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 
 // Esto es lo que dibujará la pantalla de verdad
@@ -29,7 +23,7 @@ fun LoginScreen() {
     // 1. Estados: Aquí guardamos lo que el usuario escribe
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
-
+    var isPasswordVisible by remember { mutableStateOf(false) }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -37,9 +31,16 @@ fun LoginScreen() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
+        Image(
+            painter = painterResource(id = R.drawable.logo_playzy),
+            contentDescription = "Logo PlayZy",
+            modifier = Modifier.size(150.dp)
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+
         // Título usando la Orbitron que configuramos en Type.kt
         Text(
-            text = "PlayZy",
+            text = "Iniciar Sesión ",
             style = MaterialTheme.typography.displayLarge
         )
 
@@ -62,16 +63,37 @@ fun LoginScreen() {
             onValueChange = { password = it },
             label = { Text("Contraseña") },
             modifier = Modifier.fillMaxWidth(),
-            visualTransformation = PasswordVisualTransformation(), // Para que no se vea la clave
+            visualTransformation = if (isPasswordVisible) VisualTransformation.None else PasswordVisualTransformation(), // Para que no se vea la clave
             singleLine = true
         )
 
-        Spacer(modifier = Modifier.height(32.dp))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Checkbox(
+                checked = isPasswordVisible,
+                onCheckedChange = { isPasswordVisible = it },
+                colors = CheckboxDefaults.colors(
+                    checkedColor = MaterialTheme.colorScheme.primary
+                )
+
+            )
+            Text(
+                text = "Mostrar Contraseña",
+                style = MaterialTheme.typography.bodyLarge
+            )
+        }
+
+
+        Spacer(modifier = Modifier.height(16.dp))
 
         // Botón de entrar
         Button(
             onClick = { /* Aquí irá la lógica de entrar */ },
-            modifier = Modifier.fillMaxWidth().height(50.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp),
             shape = MaterialTheme.shapes.medium
         ) {
             Text(text = "ENTRAR", style = MaterialTheme.typography.labelLarge)
