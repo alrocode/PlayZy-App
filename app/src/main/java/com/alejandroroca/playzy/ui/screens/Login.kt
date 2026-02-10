@@ -19,7 +19,7 @@ import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 
 // Esto es lo que dibujará la pantalla de verdad
 @Composable
-fun LoginScreen() {
+fun LoginScreen(onLoginSuccess: () -> Unit) {
     // 1. Estados: Aquí guardamos lo que el usuario escribe
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
@@ -90,7 +90,9 @@ fun LoginScreen() {
 
         // Botón de entrar
         Button(
-            onClick = { /* Aquí irá la lógica de entrar */ },
+            onClick = {
+                onLoginSuccess()
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -106,6 +108,6 @@ fun LoginScreen() {
 @Composable
 fun LoginPreview() {
     PlayZyTheme { // Usa el tema de tu app
-        LoginScreen()
+        LoginScreen(onLoginSuccess = {})
     }
 }
