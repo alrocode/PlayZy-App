@@ -17,23 +17,38 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Casino
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Gamepad
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.filled.List
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.OpenInFull
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Security
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
+import androidx.compose.material3.ListItemDefaults.contentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -626,7 +641,7 @@ fun PlayZoneScreen() {
                 .padding(
                     vertical = 24.dp, horizontal = 48.dp
                 )
-        ){
+        ) {
             Text(
                 text = tiempoFormateado,
                 style = MaterialTheme.typography.displayLarge,
@@ -646,46 +661,301 @@ fun PlayZoneScreen() {
                 .height(100.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             shape = RoundedCornerShape(16.dp)
-        ){
+        ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
                     text = juegoSeleccionado,
                     style = MaterialTheme.typography.titleMedium,
-                    color = TextWhite.copy(alpha = 0.7f)
+                    color = Color.Black.copy(alpha = 0.7f)
                 )
             }
         }
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // 4. BOTONES DE DECISIÓN (Random vs Manual)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Botón Random
+            Button(
+                onClick = {
+                    // Simulamos elegir un juego al azar
+                    juegoSeleccionado = listOf("Elden Ring", "Hades", "GTA V").random()
+                },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary), // Morado
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.Casino, contentDescription = null) // Icono dado
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Random")
+            }
+
+            // Botón Manual
+            OutlinedButton(
+                onClick = { juegoSeleccionado = "Selección Manual..." },
+                modifier = Modifier
+                    .weight(1f)
+                    .height(56.dp),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(12.dp)
+            ) {
+                Icon(Icons.Default.List, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Elegir")
+            }
+        }
+        Spacer(modifier = Modifier.weight(1f))
+
+        //Boton Start y Stop
+        Button(
+            onClick = { estaJugando = !estaJugando }, // Alternar
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(80.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = if (estaJugando) Color.Red else NeonGreen
+            ),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Icon(
+                imageVector = if (estaJugando) Icons.Default.Pause else Icons.Default.PlayArrow,
+                contentDescription = null,
+                tint = DeepBlack,
+                modifier = Modifier.size(32.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = if (estaJugando) "PAUSAR SESIÓN" else "EMPEZAR SESIÓN",
+                color = DeepBlack,
+                fontWeight = FontWeight.Bold,
+                fontSize = 18.sp
+            )
+        }
+
     }
 }
 
 @Composable
 fun ProfileScreen() {
-    Box(
-        Modifier
+    Column(
+        modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.Center
+            .background(MaterialTheme.colorScheme.background) // DeepBlack
+            .padding(24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Text("👤 Perfil", color = MaterialTheme.colorScheme.onBackground, fontSize = 24.sp)
+        //parte de arriba, el perfil
+        Text(
+            text = "Profile",
+            style = MaterialTheme.typography.headlineMedium,
+            color = Color.Black,
+            fontWeight = FontWeight.Bold
+        )
+        Spacer(modifier = Modifier.height(24.dp))
+        Box(contentAlignment = Alignment.BottomEnd) {
+            //foto perfil
+            Image(
+                imageVector = Icons.Filled.Person,
+                contentDescription = "Avatar",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .size(120.dp)
+                    .clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(Color.DarkGray) // Fondo gris si no hay
+                    .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape) // Borde
+                    .padding(10.dp),
+                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
+            )
+            //bolita para mostrar nivel
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .background(NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                    .border(
+                        2.dp,
+                        DeepBlack,
+                        androidx.compose.foundation.shape.CircleShape
+                    ), // Borde negro para separar
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = "42",
+                    color = DeepBlack,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 14.sp
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+        // Textos de Nombre
+        Text(
+            text = "Nombre Usuario",
+            style = MaterialTheme.typography.titleLarge,
+            color = Color.Black,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "Elite Gamer",
+            style = MaterialTheme.typography.bodyMedium,
+            color = NeonGreen
+        )
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        //Estadisticas
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            // Tarjeta 1 juegos
+            CartaEstadistica(
+                modifier = Modifier.weight(1f),
+                number = "4",
+                label = "Games Beaten",
+                color = StatusYellow // Amarillo
+            )
+            // Tarjeta 2 horas
+            CartaEstadistica(
+                modifier = Modifier.weight(1f),
+                number = "247h",
+                label = "Total Playtime",
+                color = NeonGreen // Verde
+            )
+        }
+
+        Spacer(modifier = Modifier.height(32.dp))
+
+
+        //columna de ajustes
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "SETTINGS",
+                style = MaterialTheme.typography.labelMedium,
+                color = Color.Gray
+            )
+
+            // Opciones del menú
+            OpcionDePerfilItem(Icons.Default.Settings, "Account Settings")
+            OpcionDePerfilItem(Icons.Default.Notifications, "Notifications")
+            OpcionDePerfilItem(Icons.Default.Security, "Privacy & Security")
+
+            // Botón de Salir (Rojo)
+            OpcionDePerfilItem(
+                icon = Icons.Default.ExitToApp,
+                text = "Log Out",
+                isDestructive = true
+            )
+        }
+
+    }
+}
+@Composable
+fun CartaEstadistica(modifier: Modifier = Modifier, number: String, label: String, color: Color){
+    Card(
+        modifier = modifier.height(80.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, color.copy(alpha = 0.3f))
+    ) {
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.Center,
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = number,
+                style = MaterialTheme.typography.headlineSmall,
+                color = color,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = label,
+                style = MaterialTheme.typography.labelSmall,
+                color = Color.Gray
+            )
+        }
     }
 }
 
-
-@Preview(showBackground = true)
 @Composable
-fun MainScreenPreview() {
-    PlayZyTheme { MainScreen() }
+fun OpcionDePerfilItem(icon: ImageVector, text: String, isDestructive: Boolean = false){
+    val colorContenido = if (isDestructive) Color(0xFFFF4D4D) else TextWhite
+    val colorIcono = if (isDestructive) Color(0xFFFF4D4D) else NeonGreen
+
+    Card(
+        onClick = { /* Navegar a la opción */ },
+        modifier = Modifier.fillMaxWidth().height(56.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(12.dp)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Icono Izquierda
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = colorIcono,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Spacer(modifier = Modifier.width(16.dp))
+
+            // Texto
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyMedium,
+                color = contentColor,
+                modifier = Modifier.weight(1f) // Empuja la flecha a la derecha
+            )
+
+            // Flechita Derecha (Solo si no es Log Out)
+            if (!isDestructive) {
+                Icon(
+                    imageVector = Icons.Default.ChevronRight,
+                    contentDescription = null,
+                    tint = Color.Gray,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+
+        }
+    }
 }
 
+//@Preview(showBackground = true)
+//@Composable
+//fun MainScreenPreview() {
+//    PlayZyTheme { MainScreen() }
+//}
 
-@Preview(showBackground = true)
-@Composable
-fun HallOfFamePreview() {
-    PlayZyTheme { HallOfFameScreen() }
-}
+//
+//@Preview(showBackground = true)
+//@Composable
+//fun HallOfFamePreview() {
+//    PlayZyTheme { HallOfFameScreen() }
+//}
+//
+//@Preview(showBackground = true)
+//@Composable
+//fun PlayZone() {
+//    PlayZyTheme { PlayZoneScreen() }
+//}
 
 @Preview(showBackground = true)
 @Composable
 fun PlayZone() {
-    PlayZyTheme { PlayZoneScreen() }
+    PlayZyTheme { ProfileScreen() }
 }
