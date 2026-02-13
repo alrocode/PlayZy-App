@@ -54,6 +54,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.*
 import com.alejandroroca.playzy.ui.theme.DeepBlack
@@ -64,6 +65,7 @@ import com.alejandroroca.playzy.ui.theme.StatusYellow
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import kotlinx.coroutines.launch
 import com.alejandroroca.playzy.ui.screens.AniadirJuegoScreen
+import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -185,16 +187,9 @@ data class Game(val title: String, val status: String, val color: Color)
 
 //Pantalla MAIn
 @Composable
-fun GameListScreen() {
+fun GameListScreen(viewModel: JuegoViewModel) {
     //lista de juegos
-    val games = listOf(
-        Game("Elden Ring", "Playing", NeonGreen),
-        Game("Cyberpunk 2077", "Backlog", StatusGray),
-        Game("Hollow Knight", "Backlog", StatusGray),
-        Game("God of War", "Playing", NeonGreen),
-        Game("GTA VI", "Wishlist", StatusYellow),
-        Game("Minecraft", "Backlog", StatusGray)
-    )
+    val juegosList by viewModel.juegosDelUsuario.collectAsState()
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -299,7 +294,7 @@ fun GameListScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(games) { game ->
+            items(juegosList) { game ->
                 CartaJuegoHome(game)
             }
         }
