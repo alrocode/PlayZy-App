@@ -53,6 +53,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.DialogProperties
+import androidx.navigation.NavController
 import androidx.navigation.compose.*
 import com.alejandroroca.playzy.ui.theme.DeepBlack
 import com.alejandroroca.playzy.ui.theme.NeonGreen
@@ -61,6 +63,7 @@ import com.alejandroroca.playzy.ui.theme.StatusGray
 import com.alejandroroca.playzy.ui.theme.StatusYellow
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import kotlinx.coroutines.launch
+import com.alejandroroca.playzy.ui.screens.AniadirJuegoScreen
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +85,16 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("home") {
-                        MainScreen()
+                        MainScreen(navController)
+                    }
+                    // CAMBIO 2: AÑADIR LA RUTA NUEVA 👇
+                    dialog ("add_game",
+                        dialogProperties = DialogProperties(
+                            usePlatformDefaultWidth = false // 👈 ¡ESTO es lo que le da libertad!
+                        )
+                    ) {
+                        AniadirJuegoScreen(navController)
+
                     }
 
                 }
@@ -94,7 +106,7 @@ class MainActivity : ComponentActivity() {
 data class NavItem(val label: String, val icon: ImageVector, val page: Int)
 
 @Composable
-fun MainScreen(modifier: Modifier = Modifier) {
+fun MainScreen(navController: NavController, modifier: Modifier = Modifier) {
     val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = 1)
     val scope = rememberCoroutineScope()
     //items de la barra nav
@@ -140,7 +152,7 @@ fun MainScreen(modifier: Modifier = Modifier) {
         floatingActionButton = {
             if (pagerState.currentPage == 1) {
                 FloatingActionButton(
-                    onClick = {/*poner aqui la pantalla de añadir*/ },
+                    onClick = {navController.navigate("add_game") },
                     containerColor = NeonGreen,
                     contentColor = DeepBlack
                 ) {
@@ -934,6 +946,8 @@ fun OpcionDePerfilItem(icon: ImageVector, text: String, isDestructive: Boolean =
         }
     }
 }
+
+
 
 //@Preview(showBackground = true)
 //@Composable

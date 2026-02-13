@@ -38,7 +38,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun PlayZyTheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean = true,
     // Cambiamos dynamicColor a FALSE para que siempre use NUESTROS colores morados 🌹💀🙏
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
