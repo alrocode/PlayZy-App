@@ -73,7 +73,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val database = PlayZyBBDD.getDatabase(this)
-        val viewModel = JuegoViewModel(database.gameDao())
+        val viewModel = JuegoViewModel(database.gameDao(), database.usuarioDao())
         setContent {
             PlayZyTheme {
                 val navController = rememberNavController()
@@ -81,10 +81,25 @@ class MainActivity : ComponentActivity() {
                 NavHost(navController = navController, startDestination = "login") {
                     composable("login") {
                         LoginScreen(
-                            onLoginSuccess = {
+                            viewModel = viewModel,
+                            onLoginSuccess = {userId ->
+                                viewModel.currentUserId = userId
                                 navController.navigate("home") {
                                     popUpTo("login") { inclusive = true }
                                 }
+                            },
+                            onNavigateToRegister = {
+                                // 👇 TE LLEVA AL REGISTRO
+                                navController.navigate("registro")
+                            }
+                        )
+                    }
+                    composable("registro") {
+                        RegistroScreen(
+                            viewModel = viewModel,
+                            onNavigateToLogin = {
+                                // 👇 VUELVE AL LOGIN (Si ya tienes cuenta o acabas de registrarte)
+                                navController.popBackStack()
                             }
                         )
                     }

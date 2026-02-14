@@ -1,6 +1,7 @@
 package com.alejandroroca.playzy.ui.screens
 
 // Importa TODO lo de diseño (Column, Row, Spacer, padding...)
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
 // Importa TODO lo de Material 3 (Button, Text, Checkbox, TextField...)
@@ -10,20 +11,27 @@ import androidx.compose.runtime.*
 // Importa TODO lo de UI básico (Alignment, Modifier...)
 import androidx.compose.ui.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.* // Para las contraseñas
 import androidx.compose.ui.tooling.preview.Preview
 import com.alejandroroca.playzy.R
+import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
+import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
 // Esto es lo que dibujará la pantalla de verdad
 @Composable
-fun LoginScreen(onLoginSuccess: () -> Unit) {
+fun LoginScreen(viewModel: JuegoViewModel,
+                onLoginSuccess: (Int) -> Unit,
+                onNavigateToRegister: () -> Unit) {
     // 1. Estados: Aquí guardamos lo que el usuario escribe
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
+    val context = LocalContext.current
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -91,14 +99,32 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
         // Botón de entrar
         Button(
             onClick = {
-                onLoginSuccess()
+                if (email.isEmpty() || password.isEmpty()) {
+                    Toast.makeText(context, "Faltan datos 💀", Toast.LENGTH_SHORT).show()
+                } else {
+                    viewModel.loginUsuario(
+                        email = email,
+                        passRaw = password,
+                        onSuccess = { userId -> onLoginSuccess(userId) },
+                        onError = { Toast.makeText(context, "Email o contraseña mal ❌", Toast.LENGTH_SHORT).show() }
+                    )
+                }
             },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(50.dp),
+            modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text(text = "ENTRAR", style = MaterialTheme.typography.labelLarge)
+            Text("ENTRAR", style = MaterialTheme.typography.labelLarge)
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        // 👇 EL BOTÓN NUEVO QUE PEDISTE
+        TextButton(onClick = onNavigateToRegister) {
+            Text(
+                text = "¿Aún no tienes cuenta? Regístrate aquí",
+                color = NeonGreen, // Un toque de estilo
+                fontWeight = FontWeight.Bold
+            )
         }
     }
 }
@@ -108,6 +134,10 @@ fun LoginScreen(onLoginSuccess: () -> Unit) {
 @Composable
 fun LoginPreview() {
     PlayZyTheme { // Usa el tema de tu app
-        LoginScreen(onLoginSuccess = {})
+        LoginScreen(
+            onLoginSuccess = {},
+            viewModel = TODO(),
+            onNavigateToRegister = TODO()
+        )
     }
 }

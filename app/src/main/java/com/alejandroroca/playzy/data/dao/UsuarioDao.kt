@@ -10,9 +10,10 @@ interface UsuarioDao {
     @Insert
     suspend fun registrarUsuario(usuario: Usuario)
 
-    @Query("SELECT * FROM usuarios WHERE username = :username LIMIT 1")
-    suspend fun getUserByUsername(username: String): Usuario?
+    @Query("SELECT * FROM usuarios WHERE email = :email AND passwordHash = :hash LIMIT 1")
+    suspend fun login(email: String, hash: String): Usuario?
 
-    @Query("SELECT EXISTS(SELECT 1 FROM usuarios WHERE email = :email)")
-    suspend fun emailExists(email: String): Boolean
+    // Para ver si el email ya existe
+    @Query("SELECT * FROM usuarios WHERE email = :email LIMIT 1")
+    suspend fun buscarPorEmail(email: String): Usuario?
 }
