@@ -1,5 +1,6 @@
 package com.alejandroroca.playzy.ui.screens
 
+import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -15,10 +16,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import coil.compose.AsyncImage
+import com.alejandroroca.playzy.data.model.Juego
 import com.alejandroroca.playzy.ui.ResultadoJuego
 import com.alejandroroca.playzy.ui.RetrofitClient
 import com.alejandroroca.playzy.ui.theme.DeepBlack
@@ -26,14 +29,18 @@ import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.SurfaceDark
 import com.alejandroroca.playzy.ui.theme.TextWhite
+import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 import kotlinx.coroutines.launch
+import kotlin.coroutines.cancellation.CancellationException
+
 
 // 1. EL CEREBRO: Se encarga de Internet y Navegación
 @Composable
-fun AniadirJuegoScreen(navController: NavController) {
+fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) {
     var searchQuery by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf<List<ResultadoJuego>>(emptyList()) }
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     val API_KEY = "c7a42f0383764064b9757bf6d9083668"
 
     // Llamamos a la parte visual y le pasamos los datos y las funciones
@@ -52,19 +59,31 @@ fun AniadirJuegoScreen(navController: NavController) {
                             val response = RetrofitClient.api.searchGames(API_KEY, query)
                             searchResults = response.results
                         } catch (e: Exception) {
-                            e.printStackTrace()
+                            if (e is CancellationException) {
+                                // Si el error es por salir de la pantalla, no hacemos nada (es normal)
+                                return@launch
+                            }
                         }
                     }
                 }
             },
             onBackClick = { navController.popBackStack() },
-            onGameClick = { game ->
-                println("Has elegido: ${game.nombre}")
+            onGameClick = { gameApi ->
+                val nuevoJuego = Juego(
+                    titulo = gameApi.nombre,
+                    imageUrl = gameApi.imagenPortada,
+                    fechaSalida = gameApi.anioSalida,
+                    estado = "Backlog", // Por defecto al backlog
+                    id_usuario = viewModel.currentUserId // Asignado a tu usuario
+                )
+
+                // Guardamos y nos vamos
+                viewModel.insertarJuego(nuevoJuego)
+                Toast.makeText(context, "Guardado: ${gameApi.nombre}", Toast.LENGTH_SHORT).show()
                 navController.popBackStack()
             }
         )
     }
-
 }
 
 // 2. EL MUSCULO (UI PURA): Solo pinta lo que le digan. ¡ESTE ES EL QUE SE PUEDE PREVISUALIZAR!

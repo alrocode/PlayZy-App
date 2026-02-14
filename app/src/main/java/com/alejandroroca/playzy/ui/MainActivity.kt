@@ -57,6 +57,7 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.*
+import com.alejandroroca.playzy.data.bbdd.PlayZyBBDD
 import com.alejandroroca.playzy.ui.theme.DeepBlack
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
@@ -71,6 +72,8 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        val database = PlayZyBBDD.getDatabase(this)
+        val viewModel = JuegoViewModel(database.gameDao())
         setContent {
             PlayZyTheme {
                 val navController = rememberNavController()
@@ -87,15 +90,15 @@ class MainActivity : ComponentActivity() {
                     }
 
                     composable("home") {
-                        MainScreen(navController)
+                        MainScreen(navController, viewModel)
                     }
-                    // CAMBIO 2: AÑADIR LA RUTA NUEVA 👇
+
                     dialog ("add_game",
                         dialogProperties = DialogProperties(
-                            usePlatformDefaultWidth = false // 👈 ¡ESTO es lo que le da libertad!
+                            usePlatformDefaultWidth = false
                         )
                     ) {
-                        AniadirJuegoScreen(navController)
+                        AniadirJuegoScreen(navController, viewModel)
 
                     }
 
@@ -108,7 +111,7 @@ class MainActivity : ComponentActivity() {
 data class NavItem(val label: String, val icon: ImageVector, val page: Int)
 
 @Composable
-fun MainScreen(navController: NavController, modifier: Modifier = Modifier) {
+fun MainScreen(navController: NavController, viewModel: JuegoViewModel, modifier: Modifier = Modifier) {
     val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = 1)
     val scope = rememberCoroutineScope()
     //items de la barra nav
@@ -172,7 +175,7 @@ fun MainScreen(navController: NavController, modifier: Modifier = Modifier) {
         ) { page ->
             when (page) {
                 0 -> HallOfFameScreen()
-                1 -> GameListScreen()
+                1 -> GameListScreen(viewModel)
                 2 -> PlayZoneScreen()
                 3 -> ProfileScreen()
             }
@@ -294,8 +297,21 @@ fun GameListScreen(viewModel: JuegoViewModel) {
             verticalArrangement = Arrangement.spacedBy(12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            items(juegosList) { game ->
-                CartaJuegoHome(game)
+            items(juegosList) { juegoBBDD ->
+                val gameVisual = Game(
+                    title = juegoBBDD.titulo, // El título tal cual
+                    status = juegoBBDD.estado, // El estado tal cual
+
+                    // Elegimos el color según el estado del juego
+                    color = when (juegoBBDD.estado) {
+                        "Playing" -> NeonGreen
+                        "Completed" -> StatusYellow
+                        else -> StatusGray // "Backlog" u otros
+                    }
+                )
+
+                // Le pasamos el objeto convertido a la carta
+                CartaJuegoHome(gameVisual)
             }
         }
     }
@@ -804,7 +820,7 @@ fun ProfileScreen() {
         Text(
             text = "Nombre Usuario",
             style = MaterialTheme.typography.titleLarge,
-            color = Color.Black,
+            color = TextWhite,
             fontWeight = FontWeight.Bold
         )
         Text(
