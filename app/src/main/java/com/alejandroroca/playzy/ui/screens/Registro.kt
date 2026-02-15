@@ -4,6 +4,7 @@ package com.alejandroroca.playzy.ui.screens
 // Importa TODO lo de diseño (Column, Row, Spacer, padding...)
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -23,6 +24,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alejandroroca.playzy.R
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
+import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
 // Esto es lo que dibujará la pantalla de verdad
@@ -43,6 +45,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         modifier = Modifier
             .fillMaxSize()
             .padding(24.dp)
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState()),// Un poco de aire en los bordes, colegón
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -57,6 +60,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         // Título usando la Orbitron que configuramos en Type.kt
         Text(
             text = "Registrarse",
+            color = TextWhite,
             style = MaterialTheme.typography.displayLarge
         )
 
@@ -129,6 +133,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
             )
             Text(
                 text = "Mostrar Contraseña",
+                color = TextWhite,
                 style = MaterialTheme.typography.bodyLarge
             )
         }

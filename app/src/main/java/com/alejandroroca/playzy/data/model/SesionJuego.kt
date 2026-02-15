@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
     data class SesionJuego(
         @PrimaryKey(autoGenerate = true)
         val id: Int = 0,
-        val fecha: String,        // Ej: "2026-02-13"
-        val duracionMinutos: Int, // Cuánto tiempo has estado dándole al mando
+        val fecha: Long = System.currentTimeMillis(),        // Ej: "2026-02-13"
+        val duracionMinutos: Long, // Cuánto tiempo has estado dándole al mando
         val id_juego: Int         // ID del juego al que pertenece esta sesión
     )

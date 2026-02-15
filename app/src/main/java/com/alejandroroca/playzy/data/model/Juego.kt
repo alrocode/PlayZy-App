@@ -28,7 +28,8 @@ data class Juego(
     val imageUrl: String?,
     val estado: String,       // "Playing", "Backlog", "Completed"
     val horasJugadas: Int = 0,
-
+    val categoria: String? = null,
+    val nota: Int? = null,
     val id_usuario: Int
 )
 

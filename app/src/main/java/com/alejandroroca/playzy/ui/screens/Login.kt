@@ -3,6 +3,7 @@ package com.alejandroroca.playzy.ui.screens
 // Importa TODO lo de diseño (Column, Row, Spacer, padding...)
 import android.widget.Toast
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 // Importa TODO lo de Material 3 (Button, Text, Checkbox, TextField...)
 import androidx.compose.material3.*
@@ -20,6 +21,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import com.alejandroroca.playzy.R
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
+import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
 // Esto es lo que dibujará la pantalla de verdad
@@ -35,6 +37,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
             .padding(24.dp), // Un poco de aire en los bordes, colegón
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -49,6 +52,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
         // Título usando la Orbitron que configuramos en Type.kt
         Text(
             text = "Iniciar Sesión ",
+            color = TextWhite,
             style = MaterialTheme.typography.displayLarge
         )
 
@@ -89,6 +93,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
             )
             Text(
                 text = "Mostrar Contraseña",
+                color = TextWhite,
                 style = MaterialTheme.typography.bodyLarge
             )
         }

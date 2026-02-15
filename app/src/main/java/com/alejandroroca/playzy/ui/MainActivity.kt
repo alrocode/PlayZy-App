@@ -2,6 +2,7 @@ package com.alejandroroca.playzy.ui
 
 
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.*
 import androidx.activity.compose.*
 import com.alejandroroca.playzy.ui.screens.*
@@ -17,8 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Casino
 import androidx.compose.material.icons.filled.ChevronRight
@@ -36,6 +35,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Timer
@@ -48,16 +48,20 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.DialogProperties
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.compose.*
+import coil.compose.AsyncImage
 import com.alejandroroca.playzy.data.bbdd.PlayZyBBDD
+import com.alejandroroca.playzy.data.model.Juego
 import com.alejandroroca.playzy.ui.theme.DeepBlack
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
@@ -67,6 +71,7 @@ import com.alejandroroca.playzy.ui.theme.TextWhite
 import kotlinx.coroutines.launch
 import com.alejandroroca.playzy.ui.screens.AniadirJuegoScreen
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -82,7 +87,7 @@ class MainActivity : ComponentActivity() {
                     composable("login") {
                         LoginScreen(
                             viewModel = viewModel,
-                            onLoginSuccess = {userId ->
+                            onLoginSuccess = { userId ->
                                 viewModel.currentUserId = userId
                                 navController.navigate("home") {
                                     popUpTo("login") { inclusive = true }
@@ -108,7 +113,8 @@ class MainActivity : ComponentActivity() {
                         MainScreen(navController, viewModel)
                     }
 
-                    dialog ("add_game",
+                    dialog(
+                        "add_game",
                         dialogProperties = DialogProperties(
                             usePlatformDefaultWidth = false
                         )
@@ -126,7 +132,11 @@ class MainActivity : ComponentActivity() {
 data class NavItem(val label: String, val icon: ImageVector, val page: Int)
 
 @Composable
-fun MainScreen(navController: NavController, viewModel: JuegoViewModel, modifier: Modifier = Modifier) {
+fun MainScreen(
+    navController: NavController,
+    viewModel: JuegoViewModel,
+    modifier: Modifier = Modifier
+) {
     val pagerState = rememberPagerState(pageCount = { 4 }, initialPage = 1)
     val scope = rememberCoroutineScope()
     //items de la barra nav
@@ -172,7 +182,7 @@ fun MainScreen(navController: NavController, viewModel: JuegoViewModel, modifier
         floatingActionButton = {
             if (pagerState.currentPage == 1) {
                 FloatingActionButton(
-                    onClick = {navController.navigate("add_game") },
+                    onClick = { navController.navigate("add_game") },
                     containerColor = NeonGreen,
                     contentColor = DeepBlack
                 ) {
@@ -189,10 +199,10 @@ fun MainScreen(navController: NavController, viewModel: JuegoViewModel, modifier
                 .padding(innerPadding)
         ) { page ->
             when (page) {
-                0 -> HallOfFameScreen()
+                0 -> HallOfFameScreen(viewModel)
                 1 -> GameListScreen(viewModel)
-                2 -> PlayZoneScreen()
-                3 -> ProfileScreen()
+                2 -> PlayZoneScreen(viewModel)
+                3 -> ProfileScreen(viewModel, navController)
             }
 
         }
@@ -201,13 +211,48 @@ fun MainScreen(navController: NavController, viewModel: JuegoViewModel, modifier
 }
 
 
-data class Game(val title: String, val status: String, val color: Color)
+data class Game(
+    val id: Int,
+    val title: String,
+    val status: String,
+    val color: Color,
+    val imageUrl: String?
+)
 
 //Pantalla MAIn
 @Composable
 fun GameListScreen(viewModel: JuegoViewModel) {
     //lista de juegos
     val juegosList by viewModel.juegosDelUsuario.collectAsState()
+    var showRatingDialog by remember { mutableStateOf(false) }
+    var selectedGameId by remember { mutableStateOf<Int?>(null) }
+    var nota by remember { mutableFloatStateOf(5f) }
+
+    // 👇 PEGAR ESTO JUSTO DEBAJO (LA VENTANA FLOTANTE)
+    if (showRatingDialog && selectedGameId != null) {
+        AlertDialog(
+            onDismissRequest = { showRatingDialog = false },
+            title = { Text("¡Juego Completado!", color = TextWhite) },
+            text = {
+                Column {
+                    Text("Nota: ${nota.toInt()}/10", color = NeonGreen)
+                    Slider(
+                        value = nota,
+                        onValueChange = { nota = it },
+                        valueRange = 0f..10f,
+                        steps = 9
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.completarJuegoConNota(selectedGameId!!, nota.toInt())
+                    showRatingDialog = false
+                }) { Text("CONFIRMAR", color = NeonGreen) }
+            },
+            containerColor = DeepBlack
+        )
+    }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -314,9 +359,10 @@ fun GameListScreen(viewModel: JuegoViewModel) {
         ) {
             items(juegosList) { juegoBBDD ->
                 val gameVisual = Game(
+                    id = juegoBBDD.id,
                     title = juegoBBDD.titulo, // El título tal cual
                     status = juegoBBDD.estado, // El estado tal cual
-
+                    imageUrl = juegoBBDD.imageUrl,
                     // Elegimos el color según el estado del juego
                     color = when (juegoBBDD.estado) {
                         "Playing" -> NeonGreen
@@ -326,7 +372,14 @@ fun GameListScreen(viewModel: JuegoViewModel) {
                 )
 
                 // Le pasamos el objeto convertido a la carta
-                CartaJuegoHome(gameVisual)
+                CartaJuegoHome(
+                    game = gameVisual,
+                    onLongClick = {
+                        selectedGameId = juegoBBDD.id
+                        nota = 5f // Reseteamos el slider al medio
+                        showRatingDialog = true
+                    }
+                )
             }
         }
     }
@@ -334,29 +387,94 @@ fun GameListScreen(viewModel: JuegoViewModel) {
 
 //cada juego
 @Composable
-fun CartaJuegoHome(game: Game) {
+fun CartaJuegoHome(game: Game, onLongClick: () -> Unit) {
+    var showMenu by remember { mutableStateOf(false) }
+
+    val haptics = LocalHapticFeedback.current
     Card(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .height(220.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .combinedClickable(
+                onClick = { /* Si quieres que haga algo al click normal, ponlo aquí */ },
+                onLongClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress) // Vibración
+                    showMenu = true // Enseñamos el menú
+                }
+            ),
         elevation = CardDefaults.cardElevation(4.dp)
     ) {
 
         Box(modifier = Modifier.fillMaxSize()) {
             //imagen
+            if (game.imageUrl != null) {
+                AsyncImage(
+                    model = game.imageUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop // Para que llene la carta
+                )
+            } else {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.DarkGray)
+                ) {
+                    Icon(
+                        Icons.Default.Gamepad,
+                        contentDescription = null,
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .size(64.dp),
+                        tint = DeepBlack.copy(alpha = 0.5f)
+                    )
+                }
+            }
+            Surface(
+                color = game.color,
+                shape = RoundedCornerShape(bottomStart = 8.dp),
+                modifier = Modifier.align(Alignment.TopEnd)
+            ) {
+                Text(
+                    game.status,
+                    Modifier.padding(8.dp, 4.dp),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = DeepBlack,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.DarkGray)
+                    .fillMaxWidth()
+                    .align(Alignment.BottomCenter)
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, DeepBlack)))
+                    .padding(12.dp)
             ) {
-                Icon(
-                    Icons.Default.Gamepad,
-                    contentDescription = null,
-                    modifier = Modifier
-                        .align(Alignment.Center)
-                        .size(64.dp),
-                    tint = DeepBlack.copy(alpha = 0.5f)
+                Text(game.title, color = TextWhite, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+
+            // 👇 EL MENÚ DESPLEGABLE OCULTO
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
+                modifier = Modifier
+                    .background(DeepBlack)
+                    .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+            ) {
+                DropdownMenuItem(
+                    text = {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Outlined.EmojiEvents, null, tint = StatusYellow)
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text("Marcar Completado 🏆", color = TextWhite)
+                        }
+                    },
+                    onClick = {
+                        onLongClick() // Ejecutamos la acción
+                        showMenu = false
+                    }
                 )
             }
 
@@ -400,33 +518,19 @@ fun CartaJuegoHome(game: Game) {
     }
 }
 
-data class JuegoCompletado(
-    val titulo: String,
-    val categoria: String
-)
-
-val categorias = listOf(
-    "Favoritos",
-    "Obra maestra",
-    "Top",
-    "Good",
-    "Mid",
-    "Malo",
-    "Injugable",
-    "Sin categoría"
-)
-val juegosCompletadosTemp = listOf(
-    JuegoCompletado("Elden Ring", "Obra maestra"),
-    JuegoCompletado("The Witcher 3", "Obra maestra"),
-    JuegoCompletado("God of War", "Top"),
-    JuegoCompletado("Hades", "Top"),
-    JuegoCompletado("Cyberpunk 2077", "Good"),
-    JuegoCompletado("Stray", "Good")
-)
 
 @Composable
-fun HallOfFameScreen() {
-    val juegosPorCategoria = juegosCompletadosTemp.groupBy { it.categoria }
+fun HallOfFameScreen(viewModel: JuegoViewModel) {
+    // 👇 DATOS REALES DE LA BBDD
+    val juegosCompletadosBBDD by viewModel.juegosCompletados.collectAsState()
+
+    // Agrupamos los juegos por su categoría ("Obra maestra", "Top", etc.)
+    // Si la categoría es null, lo ponemos en "Sin categoría"
+    val juegosPorCategoria = juegosCompletadosBBDD.groupBy { it.categoria ?: "Sin categoría" }
+// Definimos el orden manual para que salgan primero las obras maestras
+    val categorias =
+        listOf("Obra maestra", "Top", "Good", "Mid", "Malo", "Injugable", "Sin categoría")
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -488,7 +592,7 @@ fun HallOfFameScreen() {
                     color = StatusYellow
                 )
                 Text(
-                    text = "${juegosCompletadosTemp.size}",
+                    text = "${juegosCompletadosBBDD.size}",
                     style = MaterialTheme.typography.headlineSmall,
                     color = StatusYellow,
                     fontWeight = FontWeight.Bold
@@ -556,7 +660,7 @@ fun HallOfFameScreen() {
 }
 
 @Composable
-fun SeccionCategoria(categoria: String, juegos: List<JuegoCompletado>) {
+fun SeccionCategoria(categoria: String, juegos: List<Juego>) {
     Column {
         Text(
             text = categoria,
@@ -575,7 +679,7 @@ fun SeccionCategoria(categoria: String, juegos: List<JuegoCompletado>) {
 
 
 @Composable
-fun FichaJuegoCompletado(juego: JuegoCompletado) {
+fun FichaJuegoCompletado(juego: Juego) {
     Card(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
@@ -604,8 +708,9 @@ fun FichaJuegoCompletado(juego: JuegoCompletado) {
                 shape = RoundedCornerShape(bottomStart = 12.dp),
                 modifier = Modifier.align(Alignment.TopEnd)
             ) {
+                val textoNota = if (juego.nota != null) "${juego.nota}/10" else "Done"
                 Text(
-                    "100%",
+                    text = textoNota,
                     Modifier.padding(8.dp, 4.dp),
                     style = MaterialTheme.typography.labelSmall,
                     color = DeepBlack,
@@ -632,24 +737,34 @@ fun FichaJuegoCompletado(juego: JuegoCompletado) {
 }
 
 //tercer pantalla de temporizador
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayZoneScreen() {
+fun PlayZoneScreen(viewModel: JuegoViewModel) {
     // estados
-    var tiempo by remember { mutableLongStateOf(0L) } // Tiempo en segundos
+    var tiempoSeg by remember { mutableLongStateOf(0L) } // Tiempo en segundos
     var estaJugando by remember { mutableStateOf(false) }
-    var juegoSeleccionado by remember { mutableStateOf("Ningún juego seleccionado") }
+    val juegosDisponibles by viewModel.juegosActivos.collectAsState()
+    var juegoSeleccionado by remember { mutableStateOf<Juego?>(null) }
+    var expanded by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    val context = LocalContext.current
 
     //crono
     LaunchedEffect(estaJugando) {
-        while (estaJugando) {
-            kotlinx.coroutines.delay(1000L) //un seg
-            tiempo++;
+        if (estaJugando) {
+            val inicio = System.currentTimeMillis()
+            val tiempoAcumulado = tiempoSeg
+            while (estaJugando) {
+                delay(1000L)
+                // Calculamos el tiempo real transcurrido para ser precisos
+                tiempoSeg = tiempoAcumulado + (System.currentTimeMillis() - inicio) / 1000
+            }
         }
     }
     //poner tiempo a 0
-    val horas = tiempo / 3600
-    val minutos = (tiempo % 3600) / 60
-    val segundos = tiempo % 60
+    val horas = tiempoSeg / 3600
+    val minutos = (tiempoSeg % 3600) / 60
+    val segundos = tiempoSeg % 60
     val tiempoFormateado = String.format("%02d:%02d:%02d", horas, minutos, segundos)
     Column(
         modifier = Modifier
@@ -702,9 +817,9 @@ fun PlayZoneScreen() {
         ) {
             Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Text(
-                    text = juegoSeleccionado,
+                    text = juegoSeleccionado?.titulo ?: "Ningún juego seleccionado",
                     style = MaterialTheme.typography.titleMedium,
-                    color = Color.Black.copy(alpha = 0.7f)
+                    color = TextWhite
                 )
             }
         }
@@ -718,8 +833,12 @@ fun PlayZoneScreen() {
             // Botón Random
             Button(
                 onClick = {
-                    // Simulamos elegir un juego al azar
-                    juegoSeleccionado = listOf("Elden Ring", "Hades", "GTA V").random()
+                    if (juegosDisponibles.isNotEmpty()) {
+                        juegoSeleccionado = juegosDisponibles.random()
+                    } else {
+                        Toast.makeText(context, "No hay juegos disponibles", Toast.LENGTH_SHORT)
+                            .show()
+                    }
                 },
                 modifier = Modifier
                     .weight(1f)
@@ -732,54 +851,160 @@ fun PlayZoneScreen() {
                 Text("Random")
             }
 
-            // Botón Manual
-            OutlinedButton(
-                onClick = { juegoSeleccionado = "Selección Manual..." },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(56.dp),
-                colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.Black),
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Default.List, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text("Elegir")
+            // 2. BOTÓN MANUAL (CON EL MENÚ DESPLEGABLE INTEGRADO)
+            Box(modifier = Modifier.weight(1f)) {
+                OutlinedButton(
+                    onClick = { showMenu = !showMenu }, // 👇 ¡ESTO ABRE EL MENÚ!
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(56.dp),
+                    colors = ButtonDefaults.outlinedButtonColors(contentColor = TextWhite),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.surface),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Icon(Icons.Default.List, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text("Elegir")
+                }
+
+                // 👇 EL MENÚ OCULTO QUE APARECE AL PULSAR
+                DropdownMenu(
+                    expanded = showMenu,
+                    onDismissRequest = { showMenu = false },
+                    modifier = Modifier
+                        .background(DeepBlack)
+                        .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+                ) {
+                    if (juegosDisponibles.isEmpty()) {
+                        DropdownMenuItem(
+                            text = { Text("Lista vacía", color = Color.Gray) },
+                            onClick = { showMenu = false }
+                        )
+                    } else {
+                        juegosDisponibles.forEach { juego ->
+                            DropdownMenuItem(
+                                text = { Text(juego.titulo, color = TextWhite) },
+                                onClick = {
+                                    juegoSeleccionado = juego // Guardamos el juego
+                                    showMenu = false // Cerramos el menú
+                                }
+                            )
+                        }
+                    }
+                }
             }
         }
         Spacer(modifier = Modifier.weight(1f))
+        if (!estaJugando && tiempoSeg == 0L) {
+            Button(
+                onClick = {
+                    if (juegoSeleccionado != null) {
+                        estaJugando = true
+                    } else {
+                        Toast.makeText(context, "Elige un juego primero", Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                shape = RoundedCornerShape(16.dp)
+            ) {
+                Icon(
+                    Icons.Default.PlayArrow,
+                    null,
+                    tint = DeepBlack,
+                    modifier = Modifier.size(32.dp)
+                )
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    "EMPEZAR SESIÓN",
+                    color = DeepBlack,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp
+                )
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(80.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                Button(
+                    onClick = { estaJugando = !estaJugando },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (estaJugando) Color(
+                            0xFFFF9800
+                        ) else NeonGreen
+                    ),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(
+                        if (estaJugando) Icons.Default.Pause else Icons.Default.PlayArrow,
+                        null,
+                        tint = DeepBlack
+                    )
+                    Text(
+                        if (estaJugando) "PAUSAR" else "SEGUIR",
+                        color = DeepBlack,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
 
-        //Boton Start y Stop
-        Button(
-            onClick = { estaJugando = !estaJugando }, // Alternar
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(80.dp),
-            colors = ButtonDefaults.buttonColors(
-                containerColor = if (estaJugando) Color.Red else NeonGreen
-            ),
-            shape = RoundedCornerShape(16.dp)
-        ) {
-            Icon(
-                imageVector = if (estaJugando) Icons.Default.Pause else Icons.Default.PlayArrow,
-                contentDescription = null,
-                tint = DeepBlack,
-                modifier = Modifier.size(32.dp)
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = if (estaJugando) "PAUSAR SESIÓN" else "EMPEZAR SESIÓN",
-                color = DeepBlack,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp
-            )
+                Button(
+                    onClick = {
+                        estaJugando = false
+                        if (tiempoSeg < 60) {
+                            // CASO < 1 MINUTO: Avisamos y NO llamamos a la BBDD
+                            Toast.makeText(
+                                context,
+                                "Sesión descartada (mínimo 1 min para guardar) 🗑️",
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            juegoSeleccionado?.let { juego ->
+                                // GUARDAMOS EN BBDD
+                                viewModel.finalizarSesion(juego.id, tiempoSeg)
+                                Toast.makeText(context, "Guardado!", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        tiempoSeg = 0L
+                        juegoSeleccionado = null
+                    },
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFF4D4D)),
+                    shape = RoundedCornerShape(16.dp)
+                ) {
+                    Icon(Icons.Default.Stop, null, tint = TextWhite)
+                    Text("FINISH", color = TextWhite, fontWeight = FontWeight.Bold)
+                }
+            }
         }
 
     }
 }
 
 @Composable
-fun ProfileScreen() {
+fun ProfileScreen(
+    viewModel: JuegoViewModel,
+    navController: NavController
+) {
+    // 👇 OBTENEMOS DATOS REALES
+    val usuario = viewModel.usuarioActivo
+    val juegos by viewModel.juegosDelUsuario.collectAsState()
+
+    // 👇 CALCULAMOS ESTADÍSTICAS REALES
+    val juegosCompletados = juegos.count { it.estado == "Completed" }
+    val horasTotales = juegos.sumOf { it.horasJugadas }
+
+    // Un sistema de nivel inventado: 1 nivel por juego + 1 nivel cada 5 horas
+    val nivelCalculado = juegos.size + (horasTotales / 5)
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -787,13 +1012,7 @@ fun ProfileScreen() {
             .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        //parte de arriba, el perfil
-        Text(
-            text = "Profile",
-            style = MaterialTheme.typography.headlineMedium,
-            color = Color.Black,
-            fontWeight = FontWeight.Bold
-        )
+
         Spacer(modifier = Modifier.height(24.dp))
         Box(contentAlignment = Alignment.BottomEnd) {
             //foto perfil
@@ -805,7 +1024,11 @@ fun ProfileScreen() {
                     .size(120.dp)
                     .clip(androidx.compose.foundation.shape.CircleShape)
                     .background(Color.DarkGray) // Fondo gris si no hay
-                    .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape) // Borde
+                    .border(
+                        2.dp,
+                        NeonGreen,
+                        androidx.compose.foundation.shape.CircleShape
+                    ) // Borde
                     .padding(10.dp),
                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
             )
@@ -822,7 +1045,7 @@ fun ProfileScreen() {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "42",
+                    text = "$nivelCalculado",
                     color = DeepBlack,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -833,13 +1056,13 @@ fun ProfileScreen() {
         Spacer(modifier = Modifier.height(16.dp))
         // Textos de Nombre
         Text(
-            text = "Nombre Usuario",
+            text = "@${usuario?.username ?: "Gamer"}",
             style = MaterialTheme.typography.titleLarge,
             color = TextWhite,
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Elite Gamer",
+            text = usuario?.name ?: "Desconocido",
             style = MaterialTheme.typography.bodyMedium,
             color = NeonGreen
         )
@@ -854,15 +1077,15 @@ fun ProfileScreen() {
             // Tarjeta 1 juegos
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
-                number = "4",
-                label = "Games Beaten",
+                number = "$juegosCompletados",
+                label = "Juegos Completados",
                 color = StatusYellow // Amarillo
             )
             // Tarjeta 2 horas
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
-                number = "247h",
-                label = "Total Playtime",
+                number = "${horasTotales}h",
+                label = "Tiempo Total",
                 color = NeonGreen // Verde
             )
         }
@@ -876,29 +1099,45 @@ fun ProfileScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                text = "SETTINGS",
+                text = "AJUSTES",
                 style = MaterialTheme.typography.labelMedium,
                 color = Color.Gray
             )
 
             // Opciones del menú
-            OpcionDePerfilItem(Icons.Default.Settings, "Account Settings")
-            OpcionDePerfilItem(Icons.Default.Notifications, "Notifications")
-            OpcionDePerfilItem(Icons.Default.Security, "Privacy & Security")
+            OpcionDePerfilItem(Icons.Default.Settings, "Configuración de Cuenta")
+            OpcionDePerfilItem(Icons.Default.Notifications, "Notificaciones")
+            OpcionDePerfilItem(Icons.Default.Security, "Privacidad")
 
             // Botón de Salir (Rojo)
             OpcionDePerfilItem(
                 icon = Icons.Default.ExitToApp,
-                text = "Log Out",
-                isDestructive = true
+                text = "Cerrar Sesión",
+                isDestructive = true,
+                onClick = {
+                    // 1. Borramos los datos del usuario en memoria
+                    viewModel.currentUserId = -1
+                    viewModel.usuarioActivo = null
+                    // 2. Navegamos al Login y BORRAMOS el historial para no poder volver atrás
+                    navController.navigate("login") {
+                        popUpTo(0) { inclusive = true } // ¡Borrón y cuenta nueva!
+                    }
+                }
             )
         }
 
     }
 }
+
 @Composable
-fun CartaEstadistica(modifier: Modifier = Modifier, number: String, label: String, color: Color){
+fun CartaEstadistica(
+    modifier: Modifier = Modifier,
+    number: String,
+    label: String,
+    color: Color
+) {
     Card(
+
         modifier = modifier.height(80.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(12.dp),
@@ -925,13 +1164,20 @@ fun CartaEstadistica(modifier: Modifier = Modifier, number: String, label: Strin
 }
 
 @Composable
-fun OpcionDePerfilItem(icon: ImageVector, text: String, isDestructive: Boolean = false){
+fun OpcionDePerfilItem(
+    icon: ImageVector,
+    text: String,
+    isDestructive: Boolean = false,
+    onClick: () -> Unit = {}
+) {
     val colorContenido = if (isDestructive) Color(0xFFFF4D4D) else TextWhite
     val colorIcono = if (isDestructive) Color(0xFFFF4D4D) else NeonGreen
 
     Card(
-        onClick = { /* Navegar a la opción */ },
-        modifier = Modifier.fillMaxWidth().height(56.dp),
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(56.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(12.dp)
     ) {
@@ -974,7 +1220,6 @@ fun OpcionDePerfilItem(icon: ImageVector, text: String, isDestructive: Boolean =
 }
 
 
-
 //@Preview(showBackground = true)
 //@Composable
 //fun MainScreenPreview() {
@@ -994,8 +1239,8 @@ fun OpcionDePerfilItem(icon: ImageVector, text: String, isDestructive: Boolean =
 //    PlayZyTheme { PlayZoneScreen() }
 //}
 
-@Preview(showBackground = true)
-@Composable
-fun PlayZone() {
-    PlayZyTheme { ProfileScreen() }
-}
+//    @Preview(showBackground = true)
+//    @Composable
+//    fun PlayZone() {
+//        PlayZyTheme { ProfileScreen() }
+//    }
