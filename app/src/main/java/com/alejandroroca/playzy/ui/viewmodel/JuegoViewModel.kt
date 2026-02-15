@@ -148,5 +148,19 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             juegoDao.marcarComoCompletado(gameId, categoriaAsignada, nota)
         }
     }
+    fun actualizarFotoPerfil(uri: String?) {
+        viewModelScope.launch {
+            usuarioActivo?.let { user ->
+                // 1. Creamos una copia del usuario con la nueva foto
+                val usuarioActualizado = user.copy(fotoPerfil = uri)
+
+                // 2. Lo guardamos en la BBDD (Necesitas tener un update en tu DAO, si no lo tienes, usa insert con REPLACE)
+                usuarioDao.updateUsuario(usuarioActualizado)
+
+                // 3. Actualizamos la memoria para que se vea al instante
+                usuarioActivo = usuarioActualizado
+            }
+        }
+    }
 
 }

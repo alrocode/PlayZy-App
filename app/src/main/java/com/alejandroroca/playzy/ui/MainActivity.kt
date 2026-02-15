@@ -56,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
 import androidx.navigation.compose.*
@@ -223,7 +224,7 @@ data class Game(
 @Composable
 fun GameListScreen(viewModel: JuegoViewModel) {
     //lista de juegos
-    val juegosList by viewModel.juegosDelUsuario.collectAsState()
+    val juegosList by viewModel.juegosActivos.collectAsState()
     var showRatingDialog by remember { mutableStateOf(false) }
     var selectedGameId by remember { mutableStateOf<Int?>(null) }
     var nota by remember { mutableFloatStateOf(5f) }
@@ -689,19 +690,26 @@ fun FichaJuegoCompletado(juego: Juego) {
         colors = CardDefaults.cardColors(containerColor = Color.Black)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(Color.DarkGray)
-            ) {
-                Icon(
-                    Icons.Default.Gamepad,
-                    null,
-                    Modifier
-                        .align(Alignment.Center)
-                        .size(48.dp),
-                    tint = Color.White.copy(alpha = 0.2f)
+            if (juego.imageUrl != null) {
+                AsyncImage(
+                    model = juego.imageUrl,
+                    contentDescription = null,
+                    modifier = Modifier.fillMaxSize(),
+                    contentScale = ContentScale.Crop
                 )
+                // Una sombrita para que se lea el texto
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+            } else {
+                // ESTO ES LO QUE YA TENÍAS (El fondo gris)
+                Box(
+                    modifier = Modifier.fillMaxSize().background(Color.DarkGray)
+                ) {
+                    Icon(
+                        Icons.Default.Gamepad, null,
+                        Modifier.align(Alignment.Center).size(48.dp),
+                        tint = Color.White.copy(alpha = 0.2f)
+                    )
+                }
             }//porcentaje de arriba a la derecha
             Surface(
                 color = StatusYellow,
@@ -998,6 +1006,10 @@ fun ProfileScreen(
     // 👇 OBTENEMOS DATOS REALES
     val usuario = viewModel.usuarioActivo
     val juegos by viewModel.juegosDelUsuario.collectAsState()
+    val context = LocalContext.current
+    // 👇 ESTADO PARA EL MENÚ DE LA FOTO
+    var showMenu by remember { mutableStateOf(false) }
+    var showBigImage by remember { mutableStateOf(false) }
 
     // 👇 CALCULAMOS ESTADÍSTICAS REALES
     val juegosCompletados = juegos.count { it.estado == "Completed" }
@@ -1005,6 +1017,37 @@ fun ProfileScreen(
 
     // Un sistema de nivel inventado: 1 nivel por juego + 1 nivel cada 5 horas
     val nivelCalculado = juegos.size + (horasTotales / 5)
+    // 👇 EL LANZADOR DE LA GALERÍA (La magia de Google)
+    val launcher = rememberLauncherForActivityResult(
+        contract = androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
+        onResult = { uri ->
+            // Cuando el usuario elige foto, nos da una URI
+            if (uri != null) {
+                // Truco de pro: Damos permisos persistentes para que no se pierda al reiniciar
+                val flag = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
+                context.contentResolver.takePersistableUriPermission(uri, flag)
+
+                // Guardamos en el ViewModel
+                viewModel.actualizarFotoPerfil(uri.toString())
+            }
+        }
+    )
+    // 👇 VENTANA PARA VER FOTO EN GRANDE
+    if (showBigImage && usuario?.fotoPerfil != null) {
+        Dialog(onDismissRequest = { showBigImage = false }) {
+            Box(modifier = Modifier.fillMaxSize().clickable { showBigImage = false }) {
+                AsyncImage(
+                    model = usuario.fotoPerfil,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .align(Alignment.Center)
+                        .clip(RoundedCornerShape(16.dp)),
+                    contentScale = ContentScale.Fit
+                )
+            }
+        }
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -1015,23 +1058,76 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         Box(contentAlignment = Alignment.BottomEnd) {
-            //foto perfil
-            Image(
-                imageVector = Icons.Filled.Person,
-                contentDescription = "Avatar",
-                contentScale = ContentScale.Crop,
+            // 👇 FOTO INTELIGENTE (Si hay foto usa AsyncImage, si no el Icono)
+            if (usuario?.fotoPerfil != null) {
+                AsyncImage(
+                    model = usuario.fotoPerfil,
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .clickable { showMenu = true } // Abre menú
+                        .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                )
+            } else {
+                Image(
+                    imageVector = Icons.Filled.Person,
+                    contentDescription = "Avatar",
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier
+                        .size(120.dp)
+                        .clip(androidx.compose.foundation.shape.CircleShape)
+                        .clickable { showMenu = true } // Abre menú
+                        .background(Color.DarkGray)
+                        .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                        .padding(10.dp),
+                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
+                )
+            }
+            // 👇 EL MENÚ DESPLEGABLE NUEVO
+            DropdownMenu(
+                expanded = showMenu,
+                onDismissRequest = { showMenu = false },
                 modifier = Modifier
-                    .size(120.dp)
-                    .clip(androidx.compose.foundation.shape.CircleShape)
-                    .background(Color.DarkGray) // Fondo gris si no hay
-                    .border(
-                        2.dp,
-                        NeonGreen,
-                        androidx.compose.foundation.shape.CircleShape
-                    ) // Borde
-                    .padding(10.dp),
-                colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
-            )
+                    .background(DeepBlack)
+                    .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+            ) {
+                // OPCIÓN 1: VER EN GRANDE (Aquí conectarás tu nueva Screen)
+                DropdownMenuItem(
+                    text = { Text("Ver en grande 👁️", color = TextWhite) },
+                    onClick = {
+                        showMenu = false
+                        if (usuario?.fotoPerfil != null) {
+                            showBigImage = true
+                        } else {
+                            Toast.makeText(context, "No tienes foto puesta, melón 🍈", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                )
+                // OPCIÓN 2: CAMBIAR FOTO
+                DropdownMenuItem(
+                    text = { Text("Cambiar foto 📸", color = NeonGreen) },
+                    onClick = {
+                        showMenu = false
+                        // Lanzamos el selector para que busque solo imagenes
+                        launcher.launch(
+                            androidx.activity.result.PickVisualMediaRequest(
+                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                            )
+                        )
+                    }
+                )
+                // OPCIÓN 3: ELIMINAR (Destructiva)
+                DropdownMenuItem(
+                    text = { Text("Eliminar foto 🗑️", color = Color(0xFFFF4D4D)) },
+                    onClick = {
+                        showMenu = false
+                        viewModel.actualizarFotoPerfil(null) // Ponemos null en la BBDD
+                        Toast.makeText(context, "Foto borrada", Toast.LENGTH_SHORT).show()
+                    }
+                )
+            }
             //bolita para mostrar nivel
             Box(
                 modifier = Modifier

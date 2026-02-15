@@ -51,18 +51,21 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
         ContenidoAniadirJuego(
             searchQuery = searchQuery,
             searchResults = searchResults,
-            onSearchChange = { query ->
-                searchQuery = query
-                if (query.length > 2) {
+            onSearchChange = { searchQuery = it }, // 👇 Ahora solo cambia el texto, no busca
+            onSearchExecute = { // 👇 ESTA ES LA FUNCIÓN NUEVA PARA EL ENTER
+                if (searchQuery.length > 2) {
                     scope.launch {
                         try {
-                            val response = RetrofitClient.api.searchGames(API_KEY, query)
+                            // 👇 PASAMOS pageSize = 7 (Asegúrate de que tu interfaz de Retrofit acepte este parámetro)
+                            val response = RetrofitClient.api.searchGames(
+                                apiKey = API_KEY, // ✅ 'apiKey' es el nombre real
+                                query = searchQuery,
+                                pageSize = 7
+                            )
                             searchResults = response.results
                         } catch (e: Exception) {
-                            if (e is CancellationException) {
-                                // Si el error es por salir de la pantalla, no hacemos nada (es normal)
-                                return@launch
-                            }
+                            if (e is CancellationException) return@launch
+                            Toast.makeText(context, "Error de conexión 💀", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -92,6 +95,7 @@ fun ContenidoAniadirJuego(
     searchQuery: String,
     searchResults: List<ResultadoJuego>,
     onSearchChange: (String) -> Unit,
+    onSearchExecute: () -> Unit,
     onBackClick: () -> Unit,
     onGameClick: (ResultadoJuego) -> Unit
 ) {
@@ -133,6 +137,12 @@ fun ContenidoAniadirJuego(
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Busca (ej: Mario, Halo...)", color = Color.Gray) },
                 leadingIcon = { Icon(Icons.Default.Search, null, tint = NeonGreen) },
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Search
+                ),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(
+                    onSearch = { onSearchExecute() } // Llama a la búsqueda
+                ),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = NeonGreen,
                     unfocusedBorderColor = Color.Gray,
@@ -208,7 +218,8 @@ fun AniadirJuegoPreview() {
             searchResults = juegosFalsos,
             onSearchChange = {},
             onBackClick = {},
-            onGameClick = {}
+            onGameClick = {},
+            onSearchExecute = {}
         )
     }
 }

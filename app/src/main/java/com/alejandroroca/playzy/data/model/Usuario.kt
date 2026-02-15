@@ -11,5 +11,6 @@ data class Usuario(
     val email: String,
 
     // contraseña encriptada
-    val passwordHash: String
+    val passwordHash: String,
+    val fotoPerfil: String? = null
 )

@@ -25,7 +25,7 @@ interface RawgApiService {
     suspend fun searchGames(
         @Query("key") apiKey: String,
         @Query("search") query: String,
-        @Query("page_size") pageSize: Int = 10 // Pedimos 10 juegos
+        @Query("page_size") pageSize: Int = 6
     ): BusquedaJuegos
 }
 
