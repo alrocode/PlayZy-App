@@ -58,7 +58,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.navigation.NavController
+import androidx.navigation.NavType
 import androidx.navigation.compose.*
+import androidx.navigation.navArgument
 import coil.compose.AsyncImage
 import com.alejandroroca.playzy.data.bbdd.PlayZyBBDD
 import com.alejandroroca.playzy.data.model.Juego
@@ -121,6 +123,17 @@ class MainActivity : ComponentActivity() {
                     ) {
                         AniadirJuegoScreen(navController, viewModel)
 
+                    }
+
+// DENTRO DEL NavHost
+                    composable(
+                        "detalle_juego/{juegoId}",
+                        arguments = listOf(navArgument("juegoId") { type = NavType.IntType })
+                    ) { backStackEntry ->
+                        // Recuperamos el ID que nos pasan
+                        val juegoId = backStackEntry.arguments?.getInt("juegoId") ?: 0
+                        // Llamamos a la pantalla nueva
+                        DetalleJuegoScreen(navController, viewModel, juegoId)
                     }
 
                 }
@@ -199,8 +212,8 @@ fun MainScreen(
                 .padding(innerPadding)
         ) { page ->
             when (page) {
-                0 -> HallOfFameScreen(viewModel)
-                1 -> GameListScreen(viewModel)
+                0 -> HallOfFameScreen(navController, viewModel)
+                1 -> GameListScreen(navController, viewModel)
                 2 -> PlayZoneScreen(viewModel)
                 3 -> ProfileScreen(viewModel, navController)
             }
@@ -221,7 +234,7 @@ data class Game(
 
 //Pantalla MAIn
 @Composable
-fun GameListScreen(viewModel: JuegoViewModel) {
+fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
     //lista de juegos
     val juegosList by viewModel.juegosActivos.collectAsState()
     var showRatingDialog by remember { mutableStateOf(false) }
@@ -374,6 +387,9 @@ fun GameListScreen(viewModel: JuegoViewModel) {
                 // Le pasamos el objeto convertido a la carta
                 CartaJuegoHome(
                     game = gameVisual,
+                    onClick = {
+                        navController.navigate("detalle_juego/${juegoBBDD.id}")
+                    },
                     onLongClick = {
                         selectedGameId = juegoBBDD.id
                         nota = 5f // Reseteamos el slider al medio
@@ -387,7 +403,7 @@ fun GameListScreen(viewModel: JuegoViewModel) {
 
 //cada juego
 @Composable
-fun CartaJuegoHome(game: Game, onLongClick: () -> Unit) {
+fun CartaJuegoHome(game: Game, onClick: () -> Unit, onLongClick: () -> Unit) {
     var showMenu by remember { mutableStateOf(false) }
 
     val haptics = LocalHapticFeedback.current
@@ -397,7 +413,7 @@ fun CartaJuegoHome(game: Game, onLongClick: () -> Unit) {
             .height(220.dp)
             .fillMaxWidth()
             .combinedClickable(
-                onClick = { /* Si quieres que haga algo al click normal, ponlo aquí */ },
+                onClick = { onClick()},
                 onLongClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.LongPress) // Vibración
                     showMenu = true // Enseñamos el menú
@@ -520,7 +536,7 @@ fun CartaJuegoHome(game: Game, onLongClick: () -> Unit) {
 
 
 @Composable
-fun HallOfFameScreen(viewModel: JuegoViewModel) {
+fun HallOfFameScreen(navController: NavController, viewModel: JuegoViewModel) {
     // 👇 DATOS REALES DE LA BBDD
     val juegosCompletadosBBDD by viewModel.juegosCompletados.collectAsState()
 
@@ -679,7 +695,7 @@ fun HallOfFameScreen(viewModel: JuegoViewModel) {
             items(categoriasAMostrar) { categoria ->
                 val juegos = juegosPorCategoria[categoria]
                 if (!juegos.isNullOrEmpty()) {
-                    SeccionCategoria(categoria, juegos)
+                    SeccionCategoria(categoria, juegos, navController)
                 }
             }
         }
@@ -688,7 +704,7 @@ fun HallOfFameScreen(viewModel: JuegoViewModel) {
 }
 
 @Composable
-fun SeccionCategoria(categoria: String, juegos: List<Juego>) {
+fun SeccionCategoria(categoria: String, juegos: List<Juego>, navController: NavController) {
     Column {
         Text(
             text = categoria,
@@ -699,7 +715,7 @@ fun SeccionCategoria(categoria: String, juegos: List<Juego>) {
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             items(juegos) { juego ->
-                FichaJuegoCompletado(juego)
+                FichaJuegoCompletado(juego, onClick = {navController.navigate("detalle_juego/${juego.id}")})
             }
         }
     }
@@ -707,12 +723,12 @@ fun SeccionCategoria(categoria: String, juegos: List<Juego>) {
 
 
 @Composable
-fun FichaJuegoCompletado(juego: Juego) {
+fun FichaJuegoCompletado(juego: Juego, onClick: () -> Unit) {
     Card(
         shape = RoundedCornerShape(12.dp),
         modifier = Modifier
             .width(160.dp)
-            .height(220.dp),
+            .height(220.dp).clickable{onClick()},
         border = BorderStroke(2.dp, StatusYellow),
         colors = CardDefaults.cardColors(containerColor = Color.Black)
     ) {
@@ -725,15 +741,21 @@ fun FichaJuegoCompletado(juego: Juego) {
                     contentScale = ContentScale.Crop
                 )
                 // Una sombrita para que se lea el texto
-                Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.3f)))
+                Box(modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.3f)))
             } else {
                 // ESTO ES LO QUE YA TENÍAS (El fondo gris)
                 Box(
-                    modifier = Modifier.fillMaxSize().background(Color.DarkGray)
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.DarkGray)
                 ) {
                     Icon(
                         Icons.Default.Gamepad, null,
-                        Modifier.align(Alignment.Center).size(48.dp),
+                        Modifier
+                            .align(Alignment.Center)
+                            .size(48.dp),
                         tint = Color.White.copy(alpha = 0.2f)
                     )
                 }
@@ -1040,7 +1062,8 @@ fun ProfileScreen(
 
     // 👇 CALCULAMOS ESTADÍSTICAS REALES
     val juegosCompletados = juegos.count { it.estado == "Completed" }
-    val horasTotales = juegos.sumOf { it.horasJugadas }
+    val horasTotales = juegos.sumOf { it.horasJugadas.toDouble() }.toFloat()
+    val horasBonitas = String.format("%.1f", horasTotales)
 
     // Un sistema de nivel inventado: 1 nivel por juego + 1 nivel cada 5 horas
     val nivelCalculado = juegos.size + (horasTotales / 5)
@@ -1062,7 +1085,9 @@ fun ProfileScreen(
     // 👇 VENTANA PARA VER FOTO EN GRANDE
     if (showBigImage && usuario?.fotoPerfil != null) {
         Dialog(onDismissRequest = { showBigImage = false }) {
-            Box(modifier = Modifier.fillMaxSize().clickable { showBigImage = false }) {
+            Box(modifier = Modifier
+                .fillMaxSize()
+                .clickable { showBigImage = false }) {
                 AsyncImage(
                     model = usuario.fotoPerfil,
                     contentDescription = null,
@@ -1128,7 +1153,11 @@ fun ProfileScreen(
                         if (usuario?.fotoPerfil != null) {
                             showBigImage = true
                         } else {
-                            Toast.makeText(context, "No tienes foto puesta, melón 🍈", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                context,
+                                "No tienes foto puesta, melón 🍈",
+                                Toast.LENGTH_SHORT
+                            ).show()
                         }
                     }
                 )
@@ -1168,7 +1197,7 @@ fun ProfileScreen(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = "$nivelCalculado",
+                    text = "${nivelCalculado.toInt()}",
                     color = DeepBlack,
                     fontWeight = FontWeight.Bold,
                     fontSize = 14.sp
@@ -1207,7 +1236,7 @@ fun ProfileScreen(
             // Tarjeta 2 horas
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
-                number = "${horasTotales}h",
+                number = "${horasBonitas}h",
                 label = "Tiempo Total",
                 color = NeonGreen // Verde
             )

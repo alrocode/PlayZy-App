@@ -22,8 +22,11 @@ interface JuegoDao {
 
     // OJO: Como guardas INT, sumaremos las horas completas.
     @Query("UPDATE juegos SET horasJugadas = horasJugadas + :nuevasHoras WHERE id = :juegoId")
-    suspend fun sumarHorasJuego(juegoId: Int, nuevasHoras: Int)
+    suspend fun sumarHorasJuego(juegoId: Int, nuevasHoras: Float)
 
     @Query("UPDATE juegos SET estado = 'Completed', categoria = :categoria, nota = :nota WHERE id = :gameId")
     suspend fun marcarComoCompletado(gameId: Int, categoria: String, nota: Int?)
+
+    @Query("UPDATE juegos SET horasJugadas = :horas WHERE id = :id")
+    suspend fun updateHoras(id: Int, horas: Float)
 }

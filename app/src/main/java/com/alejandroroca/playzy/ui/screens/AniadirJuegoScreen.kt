@@ -72,12 +72,15 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
             },
             onBackClick = { navController.popBackStack() },
             onGameClick = { gameApi ->
+                val listaGeneros = gameApi.generos?.joinToString(", ") { it.nombre } ?: "Desconocido"
                 val nuevoJuego = Juego(
                     titulo = gameApi.nombre,
                     imageUrl = gameApi.imagenPortada,
                     fechaSalida = gameApi.anioSalida,
                     estado = "Backlog", // Por defecto al backlog
-                    id_usuario = viewModel.currentUserId // Asignado a tu usuario
+                    id_usuario = viewModel.currentUserId, // Asignado a tu usuario
+                    genero = listaGeneros,
+                    descripcion = "Sinopsis no disponible. ¡Edítame para añadirla! ✍️"
                 )
 
                 // Guardamos y nos vamos
@@ -182,7 +185,9 @@ fun CartaResultadoJuego(game: ResultadoJuego, onClick: () -> Unit){
             AsyncImage(
                 model = game.imagenPortada,
                 contentDescription = null,
-                modifier = Modifier.width(120.dp).fillMaxHeight(),
+                modifier = Modifier
+                    .width(120.dp)
+                    .fillMaxHeight(),
                 contentScale = ContentScale.Crop
             )
             Spacer(modifier = Modifier.width(16.dp))
@@ -206,20 +211,20 @@ fun CartaResultadoJuego(game: ResultadoJuego, onClick: () -> Unit){
 @Composable
 fun AniadirJuegoPreview() {
     PlayZyTheme { // Usa el tema de tu app
-        val juegosFalsos = listOf(
-            ResultadoJuego(1, "Elden Ring", "", "2022"),
-            ResultadoJuego(2, "Super Mario", "", "1985"),
-            ResultadoJuego(3, "GTA VI", "", "2025")
-        )
+//        val juegosFalsos = listOf()
+//            ResultadoJuego(1, "Elden Ring", "", "2022"),
+//            ResultadoJuego(2, "Super Mario", "", "1985"),
+//            ResultadoJuego(3, "GTA VI", "", "2025")
+//        )
 
-        // Usamos el componente "Músculo" pasándole los datos falsos
-        ContenidoAniadirJuego(
-            searchQuery = "Elden",
-            searchResults = juegosFalsos,
-            onSearchChange = {},
-            onBackClick = {},
-            onGameClick = {},
-            onSearchExecute = {}
-        )
+//        // Usamos el componente "Músculo" pasándole los datos falsos
+//        ContenidoAniadirJuego(
+//            searchQuery = "Elden",
+//            searchResults = juegosFalsos,
+//            onSearchChange = {},
+//            onBackClick = {},
+//            onGameClick = {},
+//            onSearchExecute = {}
+//        )
     }
 }

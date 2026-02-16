@@ -27,7 +27,11 @@ data class Juego(
     val fechaSalida: String?,
     val imageUrl: String?,
     val estado: String,       // "Playing", "Backlog", "Completed"
-    val horasJugadas: Int = 0,
+    val horasJugadas: Float = 0f,
+
+    // 👇 CAMBIO 2: Nuevos campos para lo que pides
+    val genero: String? = "Desconocido",
+    val descripcion: String? = "Sin descripción disponible.",
     val categoria: String? = null,
     val nota: Int? = null,
     val id_usuario: Int

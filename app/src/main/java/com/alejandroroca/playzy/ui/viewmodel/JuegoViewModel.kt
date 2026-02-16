@@ -107,26 +107,36 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
 
     fun finalizarSesion(juegoId: Int, segundosJugados: Long) {
         viewModelScope.launch {
-            // Conversión: Segundos -> Minutos (para tu SesionJuego)
-            val minutosJugados = segundosJugados / 60
+            // --- PARTE 1: GUARDAR EL REGISTRO DE LA SESIÓN (TU CÓDIGO) ---
+            // Esto lo guardamos para el futuro, para ver el historial día a día
+            val minutosParaHistorial = segundosJugados / 60
 
-            // Si has jugado menos de 1 minuto no cuenta
-            if (minutosJugados < 1) return@launch
+            // Mantenemos tu filtro: si es menos de 1 minuto, no ensuciamos el historial de sesiones
+            if (minutosParaHistorial >= 1) {
+                val nuevaSesion = SesionJuego(
+                    id_juego = juegoId,
+                    duracionMinutos = minutosParaHistorial,
+                    fecha = System.currentTimeMillis()
+                )
+                // Asegúrate de que no borraste 'insertarSesion' de tu DAO
+                juegoDao.insertarSesion(nuevaSesion)
+            }
+            else{return@launch}
 
-            //  Guardamos la sesión
-            val nuevaSesion = SesionJuego(
-                id_juego = juegoId,
-                duracionMinutos = minutosJugados,
-                fecha = System.currentTimeMillis() // La fecha actual
-            )
-            juegoDao.insertarSesion(nuevaSesion)
+            // --- PARTE 2: ACTUALIZAR EL TOTAL DEL JUEGO (MI CÓDIGO) ---
+            // Aquí sumamos con precisión de francotirador, aunque sea 1 minuto y medio
+            val juegoActual = juegosActivos.value.find { it.id == juegoId }
+                ?: juegosCompletados.value.find { it.id == juegoId }
 
-            // Actualizamos el juego padre
-            val horasASumar = (minutosJugados / 60).toInt()
+            if (juegoActual != null) {
+                // Convertimos segundos a horas con decimales (la 'f' es clave)
+                // Ejemplo: 90 segundos = 0.025 horas. ¡Todo suma!
+                val horasNuevas = segundosJugados / 3600f
 
-            // Solo molestamos a la BBDD si hay horas que sumar
-            if (horasASumar > 0) {
-                juegoDao.sumarHorasJuego(juegoId, horasASumar)
+                val totalActualizado = juegoActual.horasJugadas + horasNuevas
+
+                // Guardamos el total actualizado en la ficha del juego
+                juegoDao.updateHoras(juegoId, totalActualizado)
             }
         }
     }
@@ -160,6 +170,13 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                 // 3. Actualizamos la memoria para que se vea al instante
                 usuarioActivo = usuarioActualizado
             }
+        }
+    }
+
+    fun actualizarHorasJuego(juegoId: Int, nuevasHoras: Float) {
+        viewModelScope.launch {
+            juegoDao.updateHoras(juegoId, nuevasHoras)
+
         }
     }
 
