@@ -5,6 +5,7 @@ import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
 // Importa TODO lo de Material 3 (Button, Text, Checkbox, TextField...)
 import androidx.compose.material3.*
 // Importa TODO lo de la lógica (remember, mutableStateOf, getValue...)
@@ -12,6 +13,7 @@ import androidx.compose.runtime.*
 // Importa TODO lo de UI básico (Alignment, Modifier...)
 import androidx.compose.ui.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -45,7 +47,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
         Image(
             painter = painterResource(id = R.drawable.logo_playzy),
             contentDescription = "Logo PlayZy",
-            modifier = Modifier.size(150.dp)
+            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(37.dp))
         )
         Spacer(modifier = Modifier.height(32.dp))
 

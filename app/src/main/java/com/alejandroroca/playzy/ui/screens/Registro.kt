@@ -7,6 +7,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 // Importa TODO lo de Material 3 (Button, Text, Checkbox, TextField...)
 import androidx.compose.material3.*
@@ -15,6 +16,7 @@ import androidx.compose.runtime.*
 // Importa TODO lo de UI básico (Alignment, Modifier...)
 import androidx.compose.ui.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,8 +46,9 @@ fun RegistroScreen(viewModel: JuegoViewModel,
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(24.dp)
             .background(MaterialTheme.colorScheme.background)
+            .padding(24.dp)
+
             .verticalScroll(rememberScrollState()),// Un poco de aire en los bordes, colegón
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -53,7 +56,8 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         Image(
             painter = painterResource(id = R.drawable.logo_playzy),
             contentDescription = "Logo PlayZy",
-            modifier = Modifier.size(150.dp)
+            modifier = Modifier.size(150.dp).clip(RoundedCornerShape(37.dp))
+
         )
         Spacer(modifier = Modifier.height(32.dp))
 

@@ -53,7 +53,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -256,7 +255,7 @@ fun GameListScreen(viewModel: JuegoViewModel) {
     }
     Column(
         modifier = Modifier
-            .fillMaxWidth()
+            .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(16.dp)
     ) {
@@ -525,12 +524,19 @@ fun HallOfFameScreen(viewModel: JuegoViewModel) {
     // 👇 DATOS REALES DE LA BBDD
     val juegosCompletadosBBDD by viewModel.juegosCompletados.collectAsState()
 
+    var categoriasSeleccionadas by remember { mutableStateOf<Set<String>>(emptySet()) }
     // Agrupamos los juegos por su categoría ("Obra maestra", "Top", etc.)
     // Si la categoría es null, lo ponemos en "Sin categoría"
     val juegosPorCategoria = juegosCompletadosBBDD.groupBy { it.categoria ?: "Sin categoría" }
 // Definimos el orden manual para que salgan primero las obras maestras
-    val categorias =
+    val todasCategorias =
         listOf("Obra maestra", "Top", "Good", "Mid", "Malo", "Injugable", "Sin categoría")
+
+    val categoriasAMostrar = if (categoriasSeleccionadas.isEmpty()) {
+        todasCategorias
+    } else {
+        todasCategorias.filter { it in categoriasSeleccionadas }
+    }
 
     Column(
         modifier = Modifier
@@ -607,40 +613,61 @@ fun HallOfFameScreen(viewModel: JuegoViewModel) {
             modifier = Modifier.padding(bottom = 24.dp)
         ) {
             item {
+                val estaSeleccionado = categoriasSeleccionadas.isEmpty()
                 FilterChip(
-                    selected = true,
-                    onClick = {/* Lógica de filtrado */ },
+                    selected = estaSeleccionado,
+                    onClick = {
+                        // Si pulsas "Todas", vaciamos la lista de seleccionadas
+                        categoriasSeleccionadas = emptySet()
+                    },
                     label = { Text("Todas") },
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = StatusYellow,
-                        selectedLabelColor = DeepBlack
-                    ),
-                    border = FilterChipDefaults.filterChipBorder(
-                        enabled = true,
-                        selected = true,
-                        borderColor = StatusYellow,
-                        selectedBorderColor = StatusYellow,
-                        borderWidth = 1.dp,
-                    )
-                )
-            }
-            items(categorias) { categoria ->
-                val contador = juegosPorCategoria[categoria]?.size ?: 0
-                FilterChip(
-                    selected = true,
-                    onClick = {},
-                    label = { Text("$categoria ($contador)") },
-                    colors = FilterChipDefaults.filterChipColors(
+                        selectedLabelColor = DeepBlack,
                         containerColor = Color.Transparent,
                         labelColor = TextWhite
                     ),
                     border = FilterChipDefaults.filterChipBorder(
                         enabled = true,
-                        selected = false,
-                        borderColor = MaterialTheme.colorScheme.surface,
-                        borderWidth = 1.dp
+                        selected = estaSeleccionado,
+                        borderColor = if (estaSeleccionado) StatusYellow else MaterialTheme.colorScheme.surface,
+                        borderWidth = 1.dp,
                     )
                 )
+            }
+            // 2. CHIPS DE CATEGORÍAS
+            items(todasCategorias) { categoria ->
+                val contador = juegosPorCategoria[categoria]?.size ?: 0
+                // Solo mostramos el chip si hay juegos en esa categoría (opcional, queda más limpio)
+                if (contador > 0) {
+                    val estaSeleccionado = categoria in categoriasSeleccionadas
+
+                    FilterChip(
+                        selected = estaSeleccionado,
+                        onClick = {
+                            categoriasSeleccionadas = if (estaSeleccionado) {
+                                // Si ya estaba, la quitamos
+                                categoriasSeleccionadas - categoria
+                            } else {
+                                // Si no estaba, la añadimos
+                                categoriasSeleccionadas + categoria
+                            }
+                        },
+                        label = { Text("$categoria ($contador)") },
+                        colors = FilterChipDefaults.filterChipColors(
+                            selectedContainerColor = StatusYellow,
+                            selectedLabelColor = DeepBlack,
+                            containerColor = Color.Transparent,
+                            labelColor = TextWhite
+                        ),
+                        border = FilterChipDefaults.filterChipBorder(
+                            enabled = true,
+                            selected = estaSeleccionado,
+                            borderColor = if (estaSeleccionado) StatusYellow else MaterialTheme.colorScheme.surface,
+                            borderWidth = 1.dp
+                        )
+                    )
+                }
             }
 
         }
@@ -649,7 +676,7 @@ fun HallOfFameScreen(viewModel: JuegoViewModel) {
             verticalArrangement = Arrangement.spacedBy(24.dp),
             modifier = Modifier.fillMaxSize()
         ) {
-            items(categorias) { categoria ->
+            items(categoriasAMostrar) { categoria ->
                 val juegos = juegosPorCategoria[categoria]
                 if (!juegos.isNullOrEmpty()) {
                     SeccionCategoria(categoria, juegos)
