@@ -26,6 +26,7 @@ import com.alejandroroca.playzy.ui.ResultadoJuego
 import com.alejandroroca.playzy.ui.RetrofitClient
 import com.alejandroroca.playzy.ui.theme.DeepBlack
 import com.alejandroroca.playzy.ui.theme.NeonGreen
+import com.alejandroroca.playzy.ui.theme.NeonPurple
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.SurfaceDark
 import com.alejandroroca.playzy.ui.theme.TextWhite
@@ -111,7 +112,7 @@ fun ContenidoAniadirJuego(
         shape = RoundedCornerShape(24.dp),
 
         color = DeepBlack,
-        border = androidx.compose.foundation.BorderStroke(1.dp, NeonGreen)
+        border = androidx.compose.foundation.BorderStroke(1.dp, NeonPurple)
     ) {
         Column(
             modifier = Modifier
@@ -139,7 +140,7 @@ fun ContenidoAniadirJuego(
                 onValueChange = onSearchChange,
                 modifier = Modifier.fillMaxWidth(),
                 placeholder = { Text("Busca (ej: Mario, Halo...)", color = Color.Gray) },
-                leadingIcon = { Icon(Icons.Default.Search, null, tint = NeonGreen) },
+                leadingIcon = { Icon(Icons.Default.Search, null, tint = NeonPurple) },
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
                     imeAction = androidx.compose.ui.text.input.ImeAction.Search
                 ),
@@ -147,9 +148,9 @@ fun ContenidoAniadirJuego(
                     onSearch = { onSearchExecute() } // Llama a la búsqueda
                 ),
                 colors = OutlinedTextFieldDefaults.colors(
-                    focusedBorderColor = NeonGreen,
+                    focusedBorderColor = NeonPurple,
                     unfocusedBorderColor = Color.Gray,
-                    cursorColor = NeonGreen,
+                    cursorColor = NeonPurple,
                     focusedTextColor = TextWhite,
                     unfocusedTextColor = TextWhite
                 ),

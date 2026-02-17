@@ -72,6 +72,7 @@ import com.alejandroroca.playzy.ui.theme.StatusYellow
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import kotlinx.coroutines.launch
 import com.alejandroroca.playzy.ui.screens.AniadirJuegoScreen
+import com.alejandroroca.playzy.ui.theme.NeonPurple
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 import kotlinx.coroutines.delay
 
@@ -125,7 +126,7 @@ class MainActivity : ComponentActivity() {
 
                     }
 
-// DENTRO DEL NavHost
+
                     composable(
                         "detalle_juego/{juegoId}",
                         arguments = listOf(navArgument("juegoId") { type = NavType.IntType })
@@ -182,8 +183,8 @@ fun MainScreen(
                         },
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = MaterialTheme.colorScheme.background,
-                            selectedTextColor = NeonGreen,
-                            indicatorColor = NeonGreen,
+                            selectedTextColor = NeonPurple,
+                            indicatorColor = NeonPurple,
                             unselectedIconColor = Color.Gray,
                             unselectedTextColor = Color.Gray
                         )
@@ -191,12 +192,12 @@ fun MainScreen(
                 }
             }
         },
-        //boton del mas flotante
+        //boton del mas flotante de añadir juego
         floatingActionButton = {
             if (pagerState.currentPage == 1) {
                 FloatingActionButton(
                     onClick = { navController.navigate("add_game") },
-                    containerColor = NeonGreen,
+                    containerColor = NeonPurple,
                     contentColor = DeepBlack
                 ) {
                     Icon(Icons.Filled.Add, "Añadir Juego")
@@ -213,9 +214,9 @@ fun MainScreen(
         ) { page ->
             when (page) {
                 0 -> HallOfFameScreen(navController, viewModel)
-                1 -> GameListScreen(navController, viewModel)
-                2 -> PlayZoneScreen(viewModel)
-                3 -> ProfileScreen(viewModel, navController)
+                1 -> BibliotecaJuegosScreen(navController, viewModel)
+                2 -> ZonaJuegoScreen(viewModel)
+                3 -> PerfilScreen(viewModel, navController)
             }
 
         }
@@ -224,7 +225,7 @@ fun MainScreen(
 }
 
 
-data class Game(
+data class JuegoVisual(
     val id: Int,
     val title: String,
     val status: String,
@@ -232,9 +233,9 @@ data class Game(
     val imageUrl: String?
 )
 
-//Pantalla MAIn
+//Pantalla Home
 @Composable
-fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
+fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewModel) {
     //lista de juegos
     val juegosList by viewModel.juegosActivos.collectAsState()
     var showRatingDialog by remember { mutableStateOf(false) }
@@ -248,7 +249,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
             title = { Text("¡Juego Completado!", color = TextWhite) },
             text = {
                 Column {
-                    Text("Nota: ${nota.toInt()}/10", color = NeonGreen)
+                    Text("Nota: ${nota.toInt()}/10", color = NeonPurple)
                     Slider(
                         value = nota,
                         onValueChange = { nota = it },
@@ -261,7 +262,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
                 TextButton(onClick = {
                     viewModel.completarJuegoConNota(selectedGameId!!, nota.toInt())
                     showRatingDialog = false
-                }) { Text("CONFIRMAR", color = NeonGreen) }
+                }) { Text("CONFIRMAR", color = NeonPurple) }
             },
             containerColor = DeepBlack
         )
@@ -280,7 +281,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "Game Library",
+                text = "Biblioteca de Juegos",
                 style = MaterialTheme.typography.headlineMedium, //tamaño grande
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
@@ -371,7 +372,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             items(juegosList) { juegoBBDD ->
-                val gameVisual = Game(
+                val juegoVisualVisual = JuegoVisual(
                     id = juegoBBDD.id,
                     title = juegoBBDD.titulo, // El título tal cual
                     status = juegoBBDD.estado, // El estado tal cual
@@ -386,7 +387,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
 
                 // Le pasamos el objeto convertido a la carta
                 CartaJuegoHome(
-                    game = gameVisual,
+                    game = juegoVisualVisual,
                     onClick = {
                         navController.navigate("detalle_juego/${juegoBBDD.id}")
                     },
@@ -403,7 +404,7 @@ fun GameListScreen(navController: NavController, viewModel: JuegoViewModel) {
 
 //cada juego
 @Composable
-fun CartaJuegoHome(game: Game, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun CartaJuegoHome(game: JuegoVisual, onClick: () -> Unit, onLongClick: () -> Unit) {
     var showMenu by remember { mutableStateOf(false) }
 
     val haptics = LocalHapticFeedback.current
@@ -477,7 +478,7 @@ fun CartaJuegoHome(game: Game, onClick: () -> Unit, onLongClick: () -> Unit) {
                 onDismissRequest = { showMenu = false },
                 modifier = Modifier
                     .background(DeepBlack)
-                    .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+                    .border(1.dp, NeonPurple, RoundedCornerShape(4.dp))
             ) {
                 DropdownMenuItem(
                     text = {
@@ -537,14 +538,12 @@ fun CartaJuegoHome(game: Game, onClick: () -> Unit, onLongClick: () -> Unit) {
 
 @Composable
 fun HallOfFameScreen(navController: NavController, viewModel: JuegoViewModel) {
-    // 👇 DATOS REALES DE LA BBDD
+
     val juegosCompletadosBBDD by viewModel.juegosCompletados.collectAsState()
 
     var categoriasSeleccionadas by remember { mutableStateOf<Set<String>>(emptySet()) }
-    // Agrupamos los juegos por su categoría ("Obra maestra", "Top", etc.)
-    // Si la categoría es null, lo ponemos en "Sin categoría"
     val juegosPorCategoria = juegosCompletadosBBDD.groupBy { it.categoria ?: "Sin categoría" }
-// Definimos el orden manual para que salgan primero las obras maestras
+//  en orden
     val todasCategorias =
         listOf("Obra maestra", "Top", "Good", "Mid", "Malo", "Injugable", "Sin categoría")
 
@@ -633,7 +632,7 @@ fun HallOfFameScreen(navController: NavController, viewModel: JuegoViewModel) {
                 FilterChip(
                     selected = estaSeleccionado,
                     onClick = {
-                        // Si pulsas "Todas", vaciamos la lista de seleccionadas
+                        // Si pulso el de Todos, se vacia la lista de seleccionadas
                         categoriasSeleccionadas = emptySet()
                     },
                     label = { Text("Todas") },
@@ -651,10 +650,10 @@ fun HallOfFameScreen(navController: NavController, viewModel: JuegoViewModel) {
                     )
                 )
             }
-            // 2. CHIPS DE CATEGORÍAS
+
             items(todasCategorias) { categoria ->
                 val contador = juegosPorCategoria[categoria]?.size ?: 0
-                // Solo mostramos el chip si hay juegos en esa categoría (opcional, queda más limpio)
+                // Solo mostramos si hay juegos en esa categoría
                 if (contador > 0) {
                     val estaSeleccionado = categoria in categoriasSeleccionadas
 
@@ -740,12 +739,12 @@ fun FichaJuegoCompletado(juego: Juego, onClick: () -> Unit) {
                     modifier = Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop
                 )
-                // Una sombrita para que se lea el texto
+                //  sombrita para que se lea el texto
                 Box(modifier = Modifier
                     .fillMaxSize()
                     .background(Color.Black.copy(alpha = 0.3f)))
             } else {
-                // ESTO ES LO QUE YA TENÍAS (El fondo gris)
+
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
@@ -759,7 +758,7 @@ fun FichaJuegoCompletado(juego: Juego, onClick: () -> Unit) {
                         tint = Color.White.copy(alpha = 0.2f)
                     )
                 }
-            }//porcentaje de arriba a la derecha
+            }//nota del juego de arriba a la derecha
             Surface(
                 color = StatusYellow,
                 shape = RoundedCornerShape(bottomStart = 12.dp),
@@ -793,12 +792,12 @@ fun FichaJuegoCompletado(juego: Juego, onClick: () -> Unit) {
     }
 }
 
-//tercer pantalla de temporizador
+//tercera pantalla, de temporizador
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlayZoneScreen(viewModel: JuegoViewModel) {
+fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
     // estados
-    var tiempoSeg by remember { mutableLongStateOf(0L) } // Tiempo en segundos
+    var tiempoSeg by remember { mutableLongStateOf(0L) } // Tiempo en seg
     var estaJugando by remember { mutableStateOf(false) }
     val juegosDisponibles by viewModel.juegosActivos.collectAsState()
     var juegoSeleccionado by remember { mutableStateOf<Juego?>(null) }
@@ -839,12 +838,12 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
             fontWeight = FontWeight.Bold
         )
         Text(
-            text = "Trackea tu vicio",
+            text = "Controla tu tiempo",
             style = MaterialTheme.typography.bodyMedium,
             color = Color.Gray
         )
         Spacer(modifier = Modifier.height(48.dp))
-        //Cronometro visual
+        //cronometro visual
         Box(
             modifier = Modifier
                 .border(2.dp, NeonGreen, RoundedCornerShape(16.dp))
@@ -882,7 +881,7 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 4. BOTONES DE DECISIÓN (Random vs Manual)
+        //botones random y manual
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -908,7 +907,7 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
                 Text("Random")
             }
 
-            // 2. BOTÓN MANUAL (CON EL MENÚ DESPLEGABLE INTEGRADO)
+           //boton manual con desplegable
             Box(modifier = Modifier.weight(1f)) {
                 OutlinedButton(
                     onClick = { showMenu = !showMenu }, // 👇 ¡ESTO ABRE EL MENÚ!
@@ -924,13 +923,13 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
                     Text("Elegir")
                 }
 
-                // 👇 EL MENÚ OCULTO QUE APARECE AL PULSAR
+               //desplegable
                 DropdownMenu(
                     expanded = showMenu,
                     onDismissRequest = { showMenu = false },
                     modifier = Modifier
                         .background(DeepBlack)
-                        .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+                        .border(1.dp, NeonPurple, RoundedCornerShape(4.dp))
                 ) {
                     if (juegosDisponibles.isEmpty()) {
                         DropdownMenuItem(
@@ -964,7 +963,7 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(80.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
+                colors = ButtonDefaults.buttonColors(containerColor = NeonPurple),
                 shape = RoundedCornerShape(16.dp)
             ) {
                 Icon(
@@ -1048,32 +1047,32 @@ fun PlayZoneScreen(viewModel: JuegoViewModel) {
 }
 
 @Composable
-fun ProfileScreen(
+fun PerfilScreen(
     viewModel: JuegoViewModel,
     navController: NavController
 ) {
-    // 👇 OBTENEMOS DATOS REALES
+
     val usuario = viewModel.usuarioActivo
     val juegos by viewModel.juegosDelUsuario.collectAsState()
     val context = LocalContext.current
-    // 👇 ESTADO PARA EL MENÚ DE LA FOTO
+    //estado del menu de foto
     var showMenu by remember { mutableStateOf(false) }
     var showBigImage by remember { mutableStateOf(false) }
 
-    // 👇 CALCULAMOS ESTADÍSTICAS REALES
+    // estadisticas reales
     val juegosCompletados = juegos.count { it.estado == "Completed" }
     val horasTotales = juegos.sumOf { it.horasJugadas.toDouble() }.toFloat()
     val horasBonitas = String.format("%.1f", horasTotales)
 
-    // Un sistema de nivel inventado: 1 nivel por juego + 1 nivel cada 5 horas
+    // sistema nivel
     val nivelCalculado = juegos.size + (horasTotales / 5)
-    // 👇 EL LANZADOR DE LA GALERÍA (La magia de Google)
+    // lanzador de la galeria de google
     val launcher = rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
         onResult = { uri ->
-            // Cuando el usuario elige foto, nos da una URI
+            // cuando el usuario elige foto da una URI
             if (uri != null) {
-                // Truco de pro: Damos permisos persistentes para que no se pierda al reiniciar
+                // permisos persistentes para que no se pierda al reiniciar
                 val flag = android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION
                 context.contentResolver.takePersistableUriPermission(uri, flag)
 
@@ -1082,7 +1081,7 @@ fun ProfileScreen(
             }
         }
     )
-    // 👇 VENTANA PARA VER FOTO EN GRANDE
+    // ventana de ver la foto en grande
     if (showBigImage && usuario?.fotoPerfil != null) {
         Dialog(onDismissRequest = { showBigImage = false }) {
             Box(modifier = Modifier
@@ -1110,7 +1109,7 @@ fun ProfileScreen(
 
         Spacer(modifier = Modifier.height(24.dp))
         Box(contentAlignment = Alignment.BottomEnd) {
-            // 👇 FOTO INTELIGENTE (Si hay foto usa AsyncImage, si no el Icono)
+            //si hay foto usa la foto sino un icono predeterminado
             if (usuario?.fotoPerfil != null) {
                 AsyncImage(
                     model = usuario.fotoPerfil,
@@ -1120,7 +1119,7 @@ fun ProfileScreen(
                         .size(120.dp)
                         .clip(androidx.compose.foundation.shape.CircleShape)
                         .clickable { showMenu = true } // Abre menú
-                        .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                        .border(2.dp, NeonPurple, androidx.compose.foundation.shape.CircleShape)
                 )
             } else {
                 Image(
@@ -1132,20 +1131,20 @@ fun ProfileScreen(
                         .clip(androidx.compose.foundation.shape.CircleShape)
                         .clickable { showMenu = true } // Abre menú
                         .background(Color.DarkGray)
-                        .border(2.dp, NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                        .border(2.dp, NeonPurple, androidx.compose.foundation.shape.CircleShape)
                         .padding(10.dp),
                     colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
                 )
             }
-            // 👇 EL MENÚ DESPLEGABLE NUEVO
+            //menu desplegable foto
             DropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
                 modifier = Modifier
                     .background(DeepBlack)
-                    .border(1.dp, NeonGreen, RoundedCornerShape(4.dp))
+                    .border(1.dp, NeonPurple, RoundedCornerShape(4.dp))
             ) {
-                // OPCIÓN 1: VER EN GRANDE (Aquí conectarás tu nueva Screen)
+                // ver en grande
                 DropdownMenuItem(
                     text = { Text("Ver en grande 👁️", color = TextWhite) },
                     onClick = {
@@ -1155,15 +1154,15 @@ fun ProfileScreen(
                         } else {
                             Toast.makeText(
                                 context,
-                                "No tienes foto puesta, melón 🍈",
+                                "No tienes foto puesta",
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
                     }
                 )
-                // OPCIÓN 2: CAMBIAR FOTO
+                // cambiar foto
                 DropdownMenuItem(
-                    text = { Text("Cambiar foto 📸", color = NeonGreen) },
+                    text = { Text("Cambiar foto 📸", color = NeonPurple) },
                     onClick = {
                         showMenu = false
                         // Lanzamos el selector para que busque solo imagenes
@@ -1174,7 +1173,7 @@ fun ProfileScreen(
                         )
                     }
                 )
-                // OPCIÓN 3: ELIMINAR (Destructiva)
+                // eliminar foto
                 DropdownMenuItem(
                     text = { Text("Eliminar foto 🗑️", color = Color(0xFFFF4D4D)) },
                     onClick = {
@@ -1188,7 +1187,7 @@ fun ProfileScreen(
             Box(
                 modifier = Modifier
                     .size(36.dp)
-                    .background(NeonGreen, androidx.compose.foundation.shape.CircleShape)
+                    .background(NeonPurple, androidx.compose.foundation.shape.CircleShape)
                     .border(
                         2.dp,
                         DeepBlack,
@@ -1216,7 +1215,7 @@ fun ProfileScreen(
         Text(
             text = usuario?.name ?: "Desconocido",
             style = MaterialTheme.typography.bodyMedium,
-            color = NeonGreen
+            color = NeonPurple
         )
 
         Spacer(modifier = Modifier.height(24.dp))
@@ -1226,14 +1225,14 @@ fun ProfileScreen(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Tarjeta 1 juegos
+            // juegos completados
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
                 number = "$juegosCompletados",
                 label = "Juegos Completados",
                 color = StatusYellow // Amarillo
             )
-            // Tarjeta 2 horas
+            // tiempo total
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
                 number = "${horasBonitas}h",
@@ -1323,7 +1322,7 @@ fun OpcionDePerfilItem(
     onClick: () -> Unit = {}
 ) {
     val colorContenido = if (isDestructive) Color(0xFFFF4D4D) else TextWhite
-    val colorIcono = if (isDestructive) Color(0xFFFF4D4D) else NeonGreen
+    val colorIcono = if (isDestructive) Color(0xFFFF4D4D) else NeonPurple
 
     Card(
         onClick = onClick,
@@ -1357,7 +1356,7 @@ fun OpcionDePerfilItem(
                 modifier = Modifier.weight(1f) // Empuja la flecha a la derecha
             )
 
-            // Flechita Derecha (Solo si no es Log Out)
+            // Flechita Derecha
             if (!isDestructive) {
                 Icon(
                     imageVector = Icons.Default.ChevronRight,
