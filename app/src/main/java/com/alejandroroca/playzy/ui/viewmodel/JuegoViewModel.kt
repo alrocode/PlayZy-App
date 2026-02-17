@@ -29,14 +29,14 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
 ) : ViewModel() {
     var currentUserId by mutableIntStateOf(-1)
     var usuarioActivo by mutableStateOf<Usuario?>(null)
-    // 👇 LISTA SOLO PARA EL HALL OF FAME (Juegos Completados)
+    // juegos Completados
     @OptIn(ExperimentalCoroutinesApi::class)
     val juegosCompletados: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
         .flatMapLatest { id ->
             if (id != -1) juegoDao.getGamesByUser(id) else flowOf(emptyList())
         }
         .map { lista ->
-            // Filtramos SOLO los completados
+
             lista.filter { it.estado == "Completed" }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -59,7 +59,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         viewModelScope.launch {
             val existe = usuarioDao.buscarPorEmail(email)
             if (existe != null) {
-                onError("Ese email ya existe 💀")
+                onError("Ese email ya existe")
             } else {
                 val hash = SeguridadUtils.hashPassword(passRaw)
 
@@ -67,7 +67,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                     name = name,
                     username = username,
                     email = email,
-                    passwordHash = hash // ¡Guardamos el hash!
+                    passwordHash = hash
                 )
                 usuarioDao.registrarUsuario(nuevoUsuario)
                 onSuccess()
@@ -76,16 +76,16 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     }
     fun loginUsuario(email: String, passRaw: String, onSuccess: (Int) -> Unit, onError: () -> Unit) {
         viewModelScope.launch {
-            // 👇 ENCRIPTAMOS LO QUE ESCRIBE PARA COMPARARLO CON LO GUARDADO
+            // encriptacion
             val hash = SeguridadUtils.hashPassword(passRaw)
             val userEncontrado = usuarioDao.login(email, hash)
 
-            // El DAO busca el email y el HASH, nunca la contraseña plana
+            // busca email y hash, no la contraseña plana
             val usuario = usuarioDao.login(email, hash)
 
             if (userEncontrado != null) {
                 currentUserId = userEncontrado.id
-                usuarioActivo = userEncontrado // 👈 ¡AQUÍ GUARDAMOS TUS DATOS REALES!
+                usuarioActivo = userEncontrado
                 onSuccess(userEncontrado.id)
             }else {
                 onError()
@@ -98,7 +98,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             if (id != -1) juegoDao.getGamesByUser(id) else flowOf(emptyList())
         }
         .map { lista ->
-            //  FILTRO ANTI-COMPLETED:
+
             lista.filter { it.estado != "Completed" }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
@@ -107,35 +107,32 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
 
     fun finalizarSesion(juegoId: Int, segundosJugados: Long) {
         viewModelScope.launch {
-            // --- PARTE 1: GUARDAR EL REGISTRO DE LA SESIÓN (TU CÓDIGO) ---
-            // Esto lo guardamos para el futuro, para ver el historial día a día
+
             val minutosParaHistorial = segundosJugados / 60
 
-            // Mantenemos tu filtro: si es menos de 1 minuto, no ensuciamos el historial de sesiones
+            //  si es menos de 1 minuto no añadimos
             if (minutosParaHistorial >= 1) {
                 val nuevaSesion = SesionJuego(
                     id_juego = juegoId,
                     duracionMinutos = minutosParaHistorial,
                     fecha = System.currentTimeMillis()
                 )
-                // Asegúrate de que no borraste 'insertarSesion' de tu DAO
+
                 juegoDao.insertarSesion(nuevaSesion)
             }
             else{return@launch}
 
-            // --- PARTE 2: ACTUALIZAR EL TOTAL DEL JUEGO (MI CÓDIGO) ---
-            // Aquí sumamos con precisión de francotirador, aunque sea 1 minuto y medio
+         //actualizar
             val juegoActual = juegosActivos.value.find { it.id == juegoId }
                 ?: juegosCompletados.value.find { it.id == juegoId }
 
             if (juegoActual != null) {
-                // Convertimos segundos a horas con decimales (la 'f' es clave)
-                // Ejemplo: 90 segundos = 0.025 horas. ¡Todo suma!
+
                 val horasNuevas = segundosJugados / 3600f
 
                 val totalActualizado = juegoActual.horasJugadas + horasNuevas
 
-                // Guardamos el total actualizado en la ficha del juego
+
                 juegoDao.updateHoras(juegoId, totalActualizado)
             }
         }
@@ -143,7 +140,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
 
     fun completarJuegoConNota(gameId: Int, nota: Int?) {
         viewModelScope.launch {
-            // 1. Calculamos la categoría (igual que antes)
+
             val categoriaAsignada = when (nota) {
                 10 -> "Obra maestra"
                 9 -> "Top"
@@ -161,13 +158,10 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     fun actualizarFotoPerfil(uri: String?) {
         viewModelScope.launch {
             usuarioActivo?.let { user ->
-                // 1. Creamos una copia del usuario con la nueva foto
-                val usuarioActualizado = user.copy(fotoPerfil = uri)
 
-                // 2. Lo guardamos en la BBDD (Necesitas tener un update en tu DAO, si no lo tienes, usa insert con REPLACE)
+                val usuarioActualizado = user.copy(fotoPerfil = uri)
                 usuarioDao.updateUsuario(usuarioActualizado)
 
-                // 3. Actualizamos la memoria para que se vea al instante
                 usuarioActivo = usuarioActualizado
             }
         }

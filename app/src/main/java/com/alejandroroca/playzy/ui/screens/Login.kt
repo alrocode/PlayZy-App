@@ -1,6 +1,6 @@
 package com.alejandroroca.playzy.ui.screens
 
-// Importa TODO lo de diseño (Column, Row, Spacer, padding...)
+
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -26,12 +26,12 @@ import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
-// Esto es lo que dibujará la pantalla de verdad
+
 @Composable
 fun LoginScreen(viewModel: JuegoViewModel,
                 onLoginSuccess: (Int) -> Unit,
                 onNavigateToRegister: () -> Unit) {
-    // 1. Estados: Aquí guardamos lo que el usuario escribe
+    // lo que el usuario escribe
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
@@ -40,7 +40,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
-            .padding(24.dp), // Un poco de aire en los bordes, colegón
+            .padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -51,7 +51,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
         )
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Título usando la Orbitron que configuramos en Type.kt
+        // Título
         Text(
             text = "Iniciar Sesión ",
             color = TextWhite,
@@ -60,7 +60,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Campo de Email
+        //  Email
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -71,7 +71,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Campo de Contraseña
+        //  Contraseña
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
@@ -103,17 +103,17 @@ fun LoginScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Botón de entrar
+        // Boton de entrar
         Button(
             onClick = {
                 if (email.isEmpty() || password.isEmpty()) {
-                    Toast.makeText(context, "Faltan datos 💀", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Por favor, rellena todos los campos", Toast.LENGTH_SHORT).show()
                 } else {
                     viewModel.loginUsuario(
                         email = email,
                         passRaw = password,
                         onSuccess = { userId -> onLoginSuccess(userId) },
-                        onError = { Toast.makeText(context, "Email o contraseña mal ❌", Toast.LENGTH_SHORT).show() }
+                        onError = { Toast.makeText(context, "Email o contraseña incorrectos ❌", Toast.LENGTH_SHORT).show() }
                     )
                 }
             },
@@ -125,7 +125,7 @@ fun LoginScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(24.dp))
 
-        // 👇 EL BOTÓN NUEVO QUE PEDISTE
+        // aun no tienes cuenta?
         TextButton(onClick = onNavigateToRegister) {
             Text(
                 text = "¿Aún no tienes cuenta? Regístrate aquí",
@@ -136,15 +136,14 @@ fun LoginScreen(viewModel: JuegoViewModel,
     }
 }
 
-// ESTO es lo que hace que veas algo en el "Preview" de Android Studio
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun LoginPreview() {
-    PlayZyTheme { // Usa el tema de tu app
-        LoginScreen(
-            onLoginSuccess = {},
-            viewModel = TODO(),
-            onNavigateToRegister = TODO()
-        )
-    }
-}
+//@Preview(showBackground = true, showSystemUi = true)
+//@Composable
+//fun LoginPreview() {
+//    PlayZyTheme { // Usa el tema de tu app
+//        LoginScreen(
+//            onLoginSuccess = {},
+//            viewModel = TODO(),
+//            onNavigateToRegister = TODO()
+//        )
+//    }
+//}

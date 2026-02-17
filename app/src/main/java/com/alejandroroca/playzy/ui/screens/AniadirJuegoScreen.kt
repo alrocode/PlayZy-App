@@ -44,7 +44,7 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
     val context = LocalContext.current
     val API_KEY = "c7a42f0383764064b9757bf6d9083668"
 
-    // Llamamos a la parte visual y le pasamos los datos y las funciones
+
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -52,21 +52,21 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
         ContenidoAniadirJuego(
             searchQuery = searchQuery,
             searchResults = searchResults,
-            onSearchChange = { searchQuery = it }, // 👇 Ahora solo cambia el texto, no busca
-            onSearchExecute = { // 👇 ESTA ES LA FUNCIÓN NUEVA PARA EL ENTER
+            onSearchChange = { searchQuery = it },
+            onSearchExecute = {
                 if (searchQuery.length > 2) {
                     scope.launch {
                         try {
-                            // 👇 PASAMOS pageSize = 7 (Asegúrate de que tu interfaz de Retrofit acepte este parámetro)
+
                             val response = RetrofitClient.api.searchGames(
-                                apiKey = API_KEY, // ✅ 'apiKey' es el nombre real
+                                apiKey = API_KEY,
                                 query = searchQuery,
                                 pageSize = 7
                             )
                             searchResults = response.results
                         } catch (e: Exception) {
                             if (e is CancellationException) return@launch
-                            Toast.makeText(context, "Error de conexión 💀", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Error de conexión", Toast.LENGTH_SHORT).show()
                         }
                     }
                 }
@@ -78,10 +78,10 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
                     titulo = gameApi.nombre,
                     imageUrl = gameApi.imagenPortada,
                     fechaSalida = gameApi.anioSalida,
-                    estado = "Backlog", // Por defecto al backlog
+                    estado = "Backlog",
                     id_usuario = viewModel.currentUserId, // Asignado a tu usuario
                     genero = listaGeneros,
-                    descripcion = "Sinopsis no disponible. ¡Edítame para añadirla! ✍️"
+                    descripcion = "Sinopsis no disponible."
                 )
 
                 // Guardamos y nos vamos
@@ -93,7 +93,6 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
     }
 }
 
-// 2. EL MUSCULO (UI PURA): Solo pinta lo que le digan. ¡ESTE ES EL QUE SE PUEDE PREVISUALIZAR!
 @Composable
 fun ContenidoAniadirJuego(
     searchQuery: String,
@@ -106,7 +105,7 @@ fun ContenidoAniadirJuego(
     Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .fillMaxHeight(0.88f) // 85% de altura
+            .fillMaxHeight(0.88f)
             .padding(16.dp)
             ,
         shape = RoundedCornerShape(24.dp),
@@ -134,7 +133,7 @@ fun ContenidoAniadirJuego(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Barra de Búsqueda
+            // Barra de busqueda
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = onSearchChange,
@@ -211,14 +210,14 @@ fun CartaResultadoJuego(game: ResultadoJuego, onClick: () -> Unit){
 @Preview(showBackground = true, showSystemUi = true)
 @Composable
 fun AniadirJuegoPreview() {
-    PlayZyTheme { // Usa el tema de tu app
+    PlayZyTheme {
 //        val juegosFalsos = listOf()
 //            ResultadoJuego(1, "Elden Ring", "", "2022"),
 //            ResultadoJuego(2, "Super Mario", "", "1985"),
 //            ResultadoJuego(3, "GTA VI", "", "2025")
 //        )
 
-//        // Usamos el componente "Músculo" pasándole los datos falsos
+//
 //        ContenidoAniadirJuego(
 //            searchQuery = "Elden",
 //            searchResults = juegosFalsos,

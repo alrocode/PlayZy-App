@@ -40,22 +40,22 @@ interface RawgApiService {
 object RetrofitClient {
     private const val BASE_URL = "https://api.rawg.io/api/"
 
-    // 1. Configuramos el "Portero" (Cliente) para enseñar el DNI
+    // enseñamos quienes somos
     private val client = OkHttpClient.Builder()
         .addInterceptor { chain ->
             val request = chain.request().newBuilder()
-                // 👇 ESTO ES LO QUE EVITA EL BANEO 🚫
+
                 .header("User-Agent", "PlayZyApp")
                 .build()
             chain.proceed(request)
         }
         .build()
 
-    // 2. Construimos Retrofit usando ese cliente
+
     val api: RawgApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BASE_URL)
-            .client(client) // 👈 ¡Ojo! Le pasamos el cliente aquí
+            .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(RawgApiService::class.java)

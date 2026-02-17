@@ -97,7 +97,7 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             onNavigateToRegister = {
-                                // 👇 TE LLEVA AL REGISTRO
+
                                 navController.navigate("registro")
                             }
                         )
@@ -106,7 +106,7 @@ class MainActivity : ComponentActivity() {
                         RegistroScreen(
                             viewModel = viewModel,
                             onNavigateToLogin = {
-                                // 👇 VUELVE AL LOGIN (Si ya tienes cuenta o acabas de registrarte)
+                                //vuelve al login
                                 navController.popBackStack()
                             }
                         )
@@ -131,9 +131,8 @@ class MainActivity : ComponentActivity() {
                         "detalle_juego/{juegoId}",
                         arguments = listOf(navArgument("juegoId") { type = NavType.IntType })
                     ) { backStackEntry ->
-                        // Recuperamos el ID que nos pasan
+
                         val juegoId = backStackEntry.arguments?.getInt("juegoId") ?: 0
-                        // Llamamos a la pantalla nueva
                         DetalleJuegoScreen(navController, viewModel, juegoId)
                     }
 
@@ -242,7 +241,6 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
     var selectedGameId by remember { mutableStateOf<Int?>(null) }
     var nota by remember { mutableFloatStateOf(5f) }
 
-    // 👇 PEGAR ESTO JUSTO DEBAJO (LA VENTANA FLOTANTE)
     if (showRatingDialog && selectedGameId != null) {
         AlertDialog(
             onDismissRequest = { showRatingDialog = false },
@@ -274,7 +272,7 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
             .padding(16.dp)
     ) {
 
-        //CABECERA
+        //cabecera
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -293,9 +291,9 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
         }
         Spacer(modifier = Modifier.height(16.dp))
 
-        //BARRA BUSQUEDA
+        //barra busqueda
         OutlinedTextField(
-            value = "", //vacia de momento
+            value = "",
             onValueChange = {},
             placeholder = { Text("Buscar juegos...", color = Color.Gray) },
             leadingIcon = {
@@ -327,7 +325,7 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
             //boton de tipos
             Button(
 
-                onClick = {/*programacion del filtro*/ },
+                onClick = {/*de momento*/ },
                 modifier = Modifier.weight(1f), //mitad espacio
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
                 shape = RoundedCornerShape(8.dp)
@@ -377,11 +375,11 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                     title = juegoBBDD.titulo, // El título tal cual
                     status = juegoBBDD.estado, // El estado tal cual
                     imageUrl = juegoBBDD.imageUrl,
-                    // Elegimos el color según el estado del juego
+                    // el color según el estado del juego
                     color = when (juegoBBDD.estado) {
                         "Playing" -> NeonGreen
                         "Completed" -> StatusYellow
-                        else -> StatusGray // "Backlog" u otros
+                        else -> StatusGray
                     }
                 )
 
@@ -416,8 +414,8 @@ fun CartaJuegoHome(game: JuegoVisual, onClick: () -> Unit, onLongClick: () -> Un
             .combinedClickable(
                 onClick = { onClick()},
                 onLongClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress) // Vibración
-                    showMenu = true // Enseñamos el menú
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress) // se supone que vibracion
+                    showMenu = true // Enseñamos menu
                 }
             ),
         elevation = CardDefaults.cardElevation(4.dp)
@@ -430,7 +428,7 @@ fun CartaJuegoHome(game: JuegoVisual, onClick: () -> Unit, onLongClick: () -> Un
                     model = game.imageUrl,
                     contentDescription = null,
                     modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop // Para que llene la carta
+                    contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
@@ -472,7 +470,7 @@ fun CartaJuegoHome(game: JuegoVisual, onClick: () -> Unit, onLongClick: () -> Un
                 Text(game.title, color = TextWhite, fontWeight = FontWeight.Bold, maxLines = 1)
             }
 
-            // 👇 EL MENÚ DESPLEGABLE OCULTO
+            //menu desplegable del juego
             DropdownMenu(
                 expanded = showMenu,
                 onDismissRequest = { showMenu = false },
@@ -593,7 +591,7 @@ fun HallOfFameScreen(navController: NavController, viewModel: JuegoViewModel) {
             }
         }
 
-        //tarjeta juegos completados :
+        //tarjeta juegos completados
         Card(
             modifier = Modifier
                 .fillMaxWidth()
@@ -812,7 +810,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
             val tiempoAcumulado = tiempoSeg
             while (estaJugando) {
                 delay(1000L)
-                // Calculamos el tiempo real transcurrido para ser precisos
+                // Calcula el tiempo real
                 tiempoSeg = tiempoAcumulado + (System.currentTimeMillis() - inicio) / 1000
             }
         }
@@ -910,7 +908,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
            //boton manual con desplegable
             Box(modifier = Modifier.weight(1f)) {
                 OutlinedButton(
-                    onClick = { showMenu = !showMenu }, // 👇 ¡ESTO ABRE EL MENÚ!
+                    onClick = { showMenu = !showMenu },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(56.dp),
@@ -1255,23 +1253,23 @@ fun PerfilScreen(
                 color = Color.Gray
             )
 
-            // Opciones del menú
+            // opciones del menu
             OpcionDePerfilItem(Icons.Default.Settings, "Configuración de Cuenta")
             OpcionDePerfilItem(Icons.Default.Notifications, "Notificaciones")
             OpcionDePerfilItem(Icons.Default.Security, "Privacidad")
 
-            // Botón de Salir (Rojo)
+            // btn salir
             OpcionDePerfilItem(
                 icon = Icons.Default.ExitToApp,
                 text = "Cerrar Sesión",
                 isDestructive = true,
                 onClick = {
-                    // 1. Borramos los datos del usuario en memoria
+                    // se borran datos del usuario en memoria
                     viewModel.currentUserId = -1
                     viewModel.usuarioActivo = null
-                    // 2. Navegamos al Login y BORRAMOS el historial para no poder volver atrás
+
                     navController.navigate("login") {
-                        popUpTo(0) { inclusive = true } // ¡Borrón y cuenta nueva!
+                        popUpTo(0) { inclusive = true }
                     }
                 }
             )
@@ -1338,7 +1336,7 @@ fun OpcionDePerfilItem(
                 .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Icono Izquierda
+            // icono izquierda
             Icon(
                 imageVector = icon,
                 contentDescription = null,

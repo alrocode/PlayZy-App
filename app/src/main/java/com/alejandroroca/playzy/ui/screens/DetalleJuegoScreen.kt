@@ -75,8 +75,8 @@ fun DetalleJuegoScreen(
         IconButton(
             onClick = { navController.popBackStack() },
             modifier = Modifier
-                .padding(top = 40.dp, start = 16.dp) // Margen para la status bar
-                .zIndex(10f) // 👈 ¡ESTO ASEGURA QUE ESTÉ ARRIBA DEL TODO!
+                .padding(top = 40.dp, start = 16.dp)
+                .zIndex(10f)
                 .background(DeepBlack.copy(alpha = 0.7f), CircleShape)
                 .border(1.dp, Color.Gray, CircleShape)
         ) {
@@ -150,7 +150,7 @@ fun DetalleJuegoScreen(
                     border = BorderStroke(1.dp, NeonGreen)
                 ) {
                     Text(
-                        text = juego.genero ?: "Género desconocido", // Pillado de la BBDD
+                        text = juego.genero ?: "Género desconocido",
                         color = NeonGreen,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         style = MaterialTheme.typography.labelLarge,

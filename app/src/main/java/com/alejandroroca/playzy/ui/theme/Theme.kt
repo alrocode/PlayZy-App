@@ -12,19 +12,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-// 1. Configuramos el esquema oscuro (El alma de PlayZy)
-private val DarkColorScheme = darkColorScheme(
-    primary = NeonPurple,        // El morado neón para botones y resaltados
-    secondary = VividPurple,     // Un morado más oscuro para detalles
-    tertiary = NeonPurple,       // Lo mantenemos en la gama
-    background = DeepBlack,      // El fondo de la pantalla (negro puro)
-    surface = SurfaceDark,       // El fondo de los campos de texto y tarjetas
-    onPrimary = DeepBlack,       // Texto negro sobre botones morados (contraste pro)
-    onBackground = TextWhite,    // Texto blanco/gris sobre fondo negro
-    onSurface = TextWhite        // Texto blanco sobre campos de texto
-)
 
-// 2. Configuramos el esquema claro (Para que no sea una caca si el móvil no está en modo noche)
+private val DarkColorScheme = darkColorScheme(
+    primary = NeonPurple,
+    secondary = VividPurple,
+    tertiary = NeonPurple,
+    background = DeepBlack,
+    surface = SurfaceDark,
+    onPrimary = DeepBlack,
+    onBackground = TextWhite,
+    onSurface = TextWhite
+)
 private val LightColorScheme = lightColorScheme(
     primary = VividPurple,
     secondary = NeonPurple,
@@ -39,7 +37,6 @@ private val LightColorScheme = lightColorScheme(
 @Composable
 fun PlayZyTheme(
     darkTheme: Boolean = true,
-    // Cambiamos dynamicColor a FALSE para que siempre use NUESTROS colores morados 🌹💀🙏
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {

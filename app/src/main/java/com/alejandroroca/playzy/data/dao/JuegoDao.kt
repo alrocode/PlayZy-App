@@ -19,8 +19,6 @@ interface JuegoDao {
     @Insert
     suspend fun insertarSesion(sesion: SesionJuego)
 
-
-    // OJO: Como guardas INT, sumaremos las horas completas.
     @Query("UPDATE juegos SET horasJugadas = horasJugadas + :nuevasHoras WHERE id = :juegoId")
     suspend fun sumarHorasJuego(juegoId: Int, nuevasHoras: Float)
 

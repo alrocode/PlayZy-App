@@ -12,7 +12,7 @@ import androidx.room.PrimaryKey
                 entity = Juego::class, // El padre es el Juego
                 parentColumns = ["id"],
                 childColumns = ["id_juego"], // La etiqueta que apunta al juego
-                onDelete = ForeignKey.CASCADE // Si borras el juego, se borra todo
+                onDelete = ForeignKey.CASCADE
             )
         ],
         indices = [Index(value = ["id_juego"])]
@@ -20,7 +20,7 @@ import androidx.room.PrimaryKey
     data class SesionJuego(
         @PrimaryKey(autoGenerate = true)
         val id: Int = 0,
-        val fecha: Long = System.currentTimeMillis(),        // Ej: "2026-02-13"
-        val duracionMinutos: Long, // Cuánto tiempo has estado dándole al mando
-        val id_juego: Int         // ID del juego al que pertenece esta sesión
+        val fecha: Long = System.currentTimeMillis(),
+        val duracionMinutos: Long,
+        val id_juego: Int
     )

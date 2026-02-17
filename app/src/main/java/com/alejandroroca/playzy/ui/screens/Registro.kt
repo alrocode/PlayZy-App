@@ -1,7 +1,6 @@
 package com.alejandroroca.playzy.ui.screens
 
 
-// Importa TODO lo de diseño (Column, Row, Spacer, padding...)
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -29,11 +28,11 @@ import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
-// Esto es lo que dibujará la pantalla de verdad
+
 @Composable
 fun RegistroScreen(viewModel: JuegoViewModel,
                    onNavigateToLogin: () -> Unit) {
-    // 1. Estados: Aquí guardamos lo que el usuario escribe
+    //  lo que el usuario escribe
     var name by remember { mutableStateOf("") }
     var username by remember { mutableStateOf("") }
     var email by remember { mutableStateOf("") }
@@ -49,7 +48,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
             .background(MaterialTheme.colorScheme.background)
             .padding(24.dp)
 
-            .verticalScroll(rememberScrollState()),// Un poco de aire en los bordes, colegón
+            .verticalScroll(rememberScrollState()),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
@@ -61,7 +60,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         )
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Título usando la Orbitron que configuramos en Type.kt
+
         Text(
             text = "Registrarse",
             color = TextWhite,
@@ -70,7 +69,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(32.dp))
 
-        // Campo de nombre
+        // Campo nombre
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -80,7 +79,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         )
         Spacer(modifier = Modifier.height(8.dp))
 
-        // 2. CAMPO USERNAME (Corregido: Faltaba este campo en tu UI pero lo tienes en la BBDD)
+        // username
         OutlinedTextField(
             value = username,
             onValueChange = { username = it },
@@ -91,7 +90,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Campo de Email
+        // campo Email
         OutlinedTextField(
             value = email,
             onValueChange = { email = it },
@@ -102,7 +101,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // Campo de Contraseña
+        // Campo de contraseña
         OutlinedTextField(
             value = password,
             onValueChange = { password = it },
@@ -145,14 +144,14 @@ fun RegistroScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // BOTÓN REGISTRARSE
+        // boton registrarse
         Button(
             onClick = {
-                // Validaciones anti-cafres
+
                 if (name.isEmpty() || username.isEmpty() || email.isEmpty() || password.isEmpty()) {
-                    Toast.makeText(context, "Rellena todo, que es gratis 🐀", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Completa todos los campos para continuar", Toast.LENGTH_SHORT).show()
                 } else if (password != passwordRepeat) {
-                    Toast.makeText(context, "Las contraseñas no coinciden 🤡", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
                 } else {
                     // LLAMADA AL VIEWMODEL
                     viewModel.registrarUsuario(
@@ -162,7 +161,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
                         passRaw = password,
                         onSuccess = {
                             Toast.makeText(context, "¡Registrado! Ahora inicia sesión", Toast.LENGTH_LONG).show()
-                            // 👇 AL TERMINAR, TE MANDA AL LOGIN AUTOMÁTICAMENTE
+
                             onNavigateToLogin()
                         },
                         onError = { errorMsg ->
@@ -179,7 +178,7 @@ fun RegistroScreen(viewModel: JuegoViewModel,
 
         Spacer(modifier = Modifier.height(16.dp))
 
-        // 👇 EL BOTÓN DE "YA TENGO CUENTA"
+        // ya tienes cuenta?
         TextButton(onClick = onNavigateToLogin) {
             Text(
                 text = "¿Ya tienes una cuenta? Inicia sesión",
@@ -190,14 +189,13 @@ fun RegistroScreen(viewModel: JuegoViewModel,
     }
 }
 
-// ESTO es lo que hace que veas algo en el "Preview" de Android Studio
-@Preview(showBackground = true, showSystemUi = true)
-@Composable
-fun RegistroPreview() {
-    PlayZyTheme { // Usa el tema de tu app
-        RegistroScreen(
-            viewModel = TODO(),
-            onNavigateToLogin = TODO()
-        )
-    }
-}
+//@Preview(showBackground = true, showSystemUi = true)
+//@Composable
+//fun RegistroPreview() {
+//    PlayZyTheme {
+//        RegistroScreen(
+//            viewModel = TODO(),
+//            onNavigateToLogin = TODO()
+//        )
+//    }
+//}

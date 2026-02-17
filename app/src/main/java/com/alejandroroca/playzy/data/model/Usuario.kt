@@ -6,8 +6,8 @@ import androidx.room.PrimaryKey
 data class Usuario(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
-    val name: String,      // Nombre real (ej: Alejandro)
-    val username: String,  // Nick (ej: ElSapoDeFuego)
+    val name: String,
+    val username: String,
     val email: String,
 
     // contraseña encriptada

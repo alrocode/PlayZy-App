@@ -26,7 +26,7 @@ abstract class PlayZyBBDD : RoomDatabase(){
                     PlayZyBBDD::class.java,
                     "playzy_bbdd" // Nombre del archivo .db
                 )
-                    // Esto borra la BD si cambias las tablas (útil mientras programas)
+                    // Esto borra la BD si se cambian las tablas
                     .fallbackToDestructiveMigration()
                     .build()
                 INSTANCE = instance
