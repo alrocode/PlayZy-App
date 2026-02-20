@@ -35,7 +35,7 @@ import kotlinx.coroutines.launch
 import kotlin.coroutines.cancellation.CancellationException
 
 
-// 1. EL CEREBRO: Se encarga de Internet y Navegación
+
 @Composable
 fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) {
     var searchQuery by remember { mutableStateOf("") }

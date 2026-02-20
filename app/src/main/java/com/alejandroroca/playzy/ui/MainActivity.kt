@@ -240,6 +240,11 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
     var showRatingDialog by remember { mutableStateOf(false) }
     var selectedGameId by remember { mutableStateOf<Int?>(null) }
     var nota by remember { mutableFloatStateOf(5f) }
+    var busqueda by remember { mutableStateOf("") }
+    //falta
+    val juegosFiltrados = juegosList.filter { juego ->
+        juego.titulo.contains(busqueda, ignoreCase = true)
+    }
 
     if (showRatingDialog && selectedGameId != null) {
         AlertDialog(
@@ -293,8 +298,9 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
 
         //barra busqueda
         OutlinedTextField(
-            value = "",
-            onValueChange = {},
+
+            value = busqueda,
+            onValueChange = {busqueda = it},
             placeholder = { Text("Buscar juegos...", color = Color.Gray) },
             leadingIcon = {
                 Icon(
@@ -815,7 +821,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
             }
         }
     }
-    //poner tiempo a 0
+
     val horas = tiempoSeg / 3600
     val minutos = (tiempoSeg % 3600) / 60
     val segundos = tiempoSeg % 60
