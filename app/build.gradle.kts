@@ -63,6 +63,7 @@ dependencies {
     implementation("androidx.compose.ui:ui-text-google-fonts:1.7.0")
     implementation("androidx.navigation:navigation-compose:2.8.0")
     implementation("androidx.compose.material:material-icons-extended:1.7.0")
+    implementation(libs.androidx.compose.foundation.layout)
     val room_version = "2.6.1"
 
 // El motor de la base de datos

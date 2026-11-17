@@ -57,7 +57,7 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
                 if (searchQuery.length > 2) {
                     scope.launch {
                         try {
-
+                            // PLAN A usar API de RAWG primero
                             val response = RetrofitClient.api.searchGames(
                                 apiKey = API_KEY,
                                 query = searchQuery,
@@ -66,7 +66,24 @@ fun AniadirJuegoScreen(navController: NavController, viewModel: JuegoViewModel) 
                             searchResults = response.results
                         } catch (e: Exception) {
                             if (e is CancellationException) return@launch
-                            Toast.makeText(context, "Error de conexión", Toast.LENGTH_SHORT).show()
+                            android.util.Log.w("PLAYZY_API", "RAWG caido, activando API de respaldo...", e)
+                            //Plan B Api de respaldo
+                            try {
+                                val backupList = RetrofitClient.backupApi.searchBackupGames(query = searchQuery)
+                                searchResults = backupList.map { backup ->
+                                    ResultadoJuego(
+                                        id = backup.id.toIntOrNull() ?: 0,
+                                        nombre = backup.titulo,
+                                        imagenPortada = backup.miniatura,
+                                        anioSalida = "Unknown", // Valor por defecto en respaldo
+                                        generos = listOf(com.alejandroroca.playzy.ui.GeneroApi("Videojuego"))
+                                    )
+                                }
+                            } catch (e2: Exception) {
+                                // PLAN C: Si directamente el móvil no tiene internet
+                                Toast.makeText(context, "Error de conexión a internet", Toast.LENGTH_SHORT).show()
+                            }
+
                         }
                     }
                 }

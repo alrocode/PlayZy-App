@@ -4,7 +4,9 @@ import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +14,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.outlined.Timer
@@ -19,6 +22,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -66,6 +70,7 @@ fun DetalleJuegoScreen(
     var estaEditando by remember { mutableStateOf(false) }
     var editHoras by remember { mutableStateOf(horasEnteras.toString()) }
     var editMin by remember { mutableStateOf(minutosRestantes.toString()) }
+    var showStatusMenu by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
 
@@ -293,15 +298,57 @@ fun DetalleJuegoScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Text("Estado actual", color = Color.Gray)
-                        Text(
-                            text = juego.estado,
-                            color = if (juego.estado == "Completed") StatusYellow else TextWhite,
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                        Box {
+                            // Este Row es tu nuevo "botón gigante"
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp)) // Hace que el brillito al pulsar sea redondeado
+                                    .clickable { showStatusMenu = true } // El gatillo ahora es enorme
+                                    .padding(horizontal = 12.dp, vertical = 8.dp) // Inflamos el rectángulo
+                            ) {
+                                Text(
+                                    text = juego.estado,
+                                    color = if (juego.estado == "Completed") StatusYellow else TextWhite,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                // La flechita mirando para abajo
+                                Icon(
+                                    imageVector = Icons.Default.ArrowDropDown,
+                                    contentDescription = "Desplegar estados",
+                                    tint = if (juego.estado == "Completed") StatusYellow else TextWhite,
+                                    modifier = Modifier.size(28.dp)
+                                )
+                            }
+
+                            // El menú oculto (se queda igual)
+                            DropdownMenu(
+                                expanded = showStatusMenu,
+                                onDismissRequest = { showStatusMenu = false },
+                                modifier = Modifier
+                                    .background(DeepBlack)
+                                    .border(1.dp, Color.Gray, RoundedCornerShape(4.dp))
+                            ) {
+                                val opciones = listOf("Completed", "Playing", "Backlog")
+
+                                opciones.forEach { opcion ->
+                                    DropdownMenuItem(
+                                        text = { Text(opcion, color = TextWhite) },
+                                        onClick = {
+                                            showStatusMenu = false
+                                            if (juego.estado != opcion) {
+                                                viewModel.cambiarEstadoJuego(juego.id, opcion)
+                                                Toast.makeText(context, "Estado cambiado a $opcion", Toast.LENGTH_SHORT).show()
+                                            }
+                                        }
+                                    )
+                                }
+                            }
+                        }
                 }
             }
         }
     }
-}
+}}

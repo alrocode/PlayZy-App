@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.* // Para las contraseñas
 import androidx.compose.ui.tooling.preview.Preview
 import com.alejandroroca.playzy.R
+import com.alejandroroca.playzy.ui.theme.DeepBlack
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.TextWhite
@@ -131,6 +132,28 @@ fun LoginScreen(viewModel: JuegoViewModel,
                 text = "¿Aún no tienes cuenta? Regístrate aquí",
                 color = NeonGreen, // Un toque de estilo
                 fontWeight = FontWeight.Bold
+            )
+        }
+        Spacer(modifier = Modifier.height(32.dp)) // Le metemos aire para separarlo
+
+        // Botón de datos de prueba
+        Button(
+            onClick = {
+                viewModel.generarDatosDePrueba(
+                    onSuccess = {
+                        onLoginSuccess(viewModel.currentUserId)
+                    }
+                )
+            },
+            modifier = Modifier.fillMaxWidth().height(50.dp),
+            shape = MaterialTheme.shapes.medium,
+            colors = ButtonDefaults.buttonColors(containerColor = NeonGreen)
+        ) {
+            Text(
+                text = "ENTRAR CON DATOS DE PRUEBA",
+                color = DeepBlack,
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }

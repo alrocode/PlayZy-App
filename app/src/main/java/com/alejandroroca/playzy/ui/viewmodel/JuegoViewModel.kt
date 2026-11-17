@@ -92,6 +92,66 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             }
         }
     }
+    fun generarDatosDePrueba(onSuccess: () -> Unit){
+        viewModelScope.launch {
+            // 1. Buscamos si ya existe
+            var testUser = usuarioDao.buscarPorEmail("test@test.com")
+            if(testUser == null) {
+
+                val hash = SeguridadUtils.hashPassword("1234")
+                val nuevo = Usuario( //Si no existye se crea al momento
+                    name = "PlayZy Tester",
+                    username = "tester",
+                    email = "test@test.com",
+                    passwordHash = hash
+                )
+                usuarioDao.registrarUsuario(nuevo)
+                testUser = usuarioDao.buscarPorEmail("test@test.com")
+            }
+                testUser?.let { usuario ->
+                    currentUserId = usuario.id
+                    usuarioActivo=usuario
+                    juegoDao.borrarJuegosDeUsuario(usuario.id)
+                    val uriElden = "android.resource://com.alejandroroca.playzy/drawable/eldenring"
+                    val uriRdr2 = "android.resource://com.alejandroroca.playzy/drawable/rdr2"
+                    val uriCyberpunk = "android.resource://com.alejandroroca.playzy/drawable/cyberpunk"
+                    val juegoprueba1 = Juego(titulo = "Elden Ring",
+                        imageUrl = uriElden,
+                        fechaSalida = "2022",
+                        estado = "Playing",
+                        id_usuario = usuario.id,
+                        genero = "Action, RPG",
+                        descripcion = "Levántate, Sinluz, y déjate guiar por la gracia para esgrimir el poder del Círculo de Elden y convertirte en un Señor del Círculo en las Tierras Intermedias."                        )
+                    val juegoprueba2 = Juego(
+                        titulo = "Red Dead Redemption 2",
+                        imageUrl = uriRdr2,
+                        fechaSalida = "2018",
+                        estado = "Completed",
+                        id_usuario = usuario.id,
+                        genero = "Action, Adventure",
+                        descripcion = "América, 1899. Arthur Morgan y la banda de Van der Linde son forajidos en busca y captura. Deberán atracar, robar y luchar para sobrevivir en el escarpado territorio del corazón de los Estados Unidos."
+                    )
+
+                    val juegoprueba3 = Juego(
+                        titulo = "Cyberpunk 2077",
+                        imageUrl = uriCyberpunk,
+                        fechaSalida = "2020",
+                        estado = "Backlog",
+                        id_usuario = usuario.id,
+                        genero = "RPG, Cyberpunk",
+                        descripcion = "Un RPG de aventura y acción de mundo abierto ambientado en la megalópolis de Night City, donde juegas como V, un mercenario ciberpunk envuelto en una lucha por la supervivencia."
+                    )
+                    juegoDao.insertGame(juegoprueba1)
+                    juegoDao.insertGame(juegoprueba2)
+                    juegoDao.insertGame(juegoprueba3)
+                    kotlinx.coroutines.Dispatchers.Main.dispatch(
+                        kotlin.coroutines.EmptyCoroutineContext,
+                        Runnable { onSuccess() }
+                    )
+                }
+
+        }
+    }
     @OptIn(ExperimentalCoroutinesApi::class)
     val juegosActivos: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
         .flatMapLatest { id ->
@@ -153,6 +213,12 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
 
 
             juegoDao.marcarComoCompletado(gameId, categoriaAsignada, nota)
+        }
+    }
+
+    fun cambiarEstadoJuego(juegoId: Int, nuevoEstado: String){
+        viewModelScope.launch {
+            juegoDao.actualizarEstado(juegoId, nuevoEstado)
         }
     }
     fun actualizarFotoPerfil(uri: String?) {

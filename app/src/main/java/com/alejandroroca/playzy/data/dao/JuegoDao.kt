@@ -16,8 +16,14 @@ interface JuegoDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertGame(game: Juego)
 
+    @Query("DELETE FROM juegos WHERE id_usuario = :userId")
+    suspend fun borrarJuegosDeUsuario(userId: Int)
+
     @Insert
     suspend fun insertarSesion(sesion: SesionJuego)
+
+    @Query("UPDATE juegos SET estado = :nuevoEstado WHERE id = :juegoId")
+    suspend fun actualizarEstado(juegoId: Int, nuevoEstado: String)
 
     @Query("UPDATE juegos SET horasJugadas = horasJugadas + :nuevasHoras WHERE id = :juegoId")
     suspend fun sumarHorasJuego(juegoId: Int, nuevasHoras: Float)
