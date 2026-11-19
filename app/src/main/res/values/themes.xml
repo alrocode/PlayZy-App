@@ -1,5 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
 
-    <style name="Theme.PlayZy" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.PlayZy" parent="android:Theme.Material.NoActionBar">
+        <!-- Fondo negro para evitar el flashazo blanco -->
+        <item name="android:windowBackground">#000000</item>
+
+        <!-- Camuflaje para Android 12+ (fondo negro e icono del sistema invisible) -->
+        <item name="android:windowSplashScreenBackground" tools:targetApi="31">#000000</item>
+        <item name="android:windowSplashScreenAnimatedIcon" tools:targetApi="31">@android:color/transparent</item>
+    </style>
+
 </resources>

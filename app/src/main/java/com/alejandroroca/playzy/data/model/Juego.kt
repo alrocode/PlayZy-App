@@ -32,7 +32,7 @@ data class Juego(
     val genero: String? = "Desconocido",
     val descripcion: String? = "Sin descripción disponible.",
     val categoria: String? = null,
-    val nota: Int? = null,
+    val nota: Float? = null,
     val id_usuario: Int
 )
 

@@ -29,7 +29,7 @@ interface JuegoDao {
     suspend fun sumarHorasJuego(juegoId: Int, nuevasHoras: Float)
 
     @Query("UPDATE juegos SET estado = 'Completed', categoria = :categoria, nota = :nota WHERE id = :gameId")
-    suspend fun marcarComoCompletado(gameId: Int, categoria: String, nota: Int?)
+    suspend fun marcarComoCompletado(gameId: Int, categoria: String, nota: Float?)
 
     @Query("UPDATE juegos SET horasJugadas = :horas WHERE id = :id")
     suspend fun updateHoras(id: Int, horas: Float)

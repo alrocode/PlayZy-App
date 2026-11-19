@@ -198,16 +198,16 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         }
     }
 
-    fun completarJuegoConNota(gameId: Int, nota: Int?) {
+    fun completarJuegoConNota(gameId: Int, nota: Float?) {
         viewModelScope.launch {
-
-            val categoriaAsignada = when (nota) {
-                10 -> "Obra maestra"
-                9 -> "Top"
-                in 7..8 -> "Good"
-                in 5..6 -> "Mid"
-                in 1..4 -> "Malo"
-                0 -> "Injugable"
+            val categoriaAsignada = when {
+                nota == null -> "Sin categoría"
+                nota == 10f -> "Obra maestra"
+                nota >= 9f -> "Top"
+                nota >= 7f -> "Good"
+                nota >= 5f -> "Mid"
+                nota >= 1f -> "Malo"
+                nota >= 0f -> "Injugable"
                 else -> "Sin categoría"
             }
 

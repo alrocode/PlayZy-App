@@ -40,7 +40,9 @@ import com.alejandroroca.playzy.ui.theme.StatusYellow
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 import kotlin.math.roundToInt
-
+import com.alejandroroca.playzy.ui.theme.NeonPurple
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextAlign
 @Composable
 fun DetalleJuegoScreen(
     navController: NavController,
@@ -71,6 +73,7 @@ fun DetalleJuegoScreen(
     var editHoras by remember { mutableStateOf(horasEnteras.toString()) }
     var editMin by remember { mutableStateOf(minutosRestantes.toString()) }
     var showStatusMenu by remember { mutableStateOf(false) }
+    var showRatingDialog by remember { mutableStateOf(false) }
 
     val context = LocalContext.current
 
@@ -195,7 +198,11 @@ fun DetalleJuegoScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(Icons.Outlined.Timer, null, tint = NeonGreen)
                                 Spacer(modifier = Modifier.width(8.dp))
-                                Text("Tiempo jugado", color = TextWhite, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Tiempo jugado",
+                                    color = TextWhite,
+                                    fontWeight = FontWeight.Bold
+                                )
                             }
                             if (!estaEditando) {
                                 IconButton(onClick = { estaEditando = true }) {
@@ -229,7 +236,9 @@ fun DetalleJuegoScreen(
                             ) {
                                 OutlinedTextField(
                                     value = editHoras,
-                                    onValueChange = { if (it.all { c -> c.isDigit() }) editHoras = it },
+                                    onValueChange = {
+                                        if (it.all { c -> c.isDigit() }) editHoras = it
+                                    },
                                     label = { Text("H") },
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
@@ -244,7 +253,9 @@ fun DetalleJuegoScreen(
                                 Text(":", color = TextWhite, fontWeight = FontWeight.Bold)
                                 OutlinedTextField(
                                     value = editMin,
-                                    onValueChange = { if (it.all { c -> c.isDigit() }) editMin = it },
+                                    onValueChange = {
+                                        if (it.all { c -> c.isDigit() }) editMin = it
+                                    },
                                     label = { Text("M") },
                                     modifier = Modifier.weight(1f),
                                     singleLine = true,
@@ -274,7 +285,8 @@ fun DetalleJuegoScreen(
 
                                         viewModel.actualizarHorasJuego(juego.id, nuevoTotal)
                                         estaEditando = false
-                                        Toast.makeText(context, "Guardado ✅", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, "Guardado ✅", Toast.LENGTH_SHORT)
+                                            .show()
                                     },
                                     colors = ButtonDefaults.buttonColors(containerColor = NeonGreen),
                                     modifier = Modifier.weight(1f)
@@ -290,7 +302,7 @@ fun DetalleJuegoScreen(
                 Card(
                     colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
                     shape = RoundedCornerShape(16.dp),
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 50.dp)
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Row(
                         modifier = Modifier.padding(24.dp).fillMaxWidth(),
@@ -304,8 +316,13 @@ fun DetalleJuegoScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(8.dp)) // Hace que el brillito al pulsar sea redondeado
-                                    .clickable { showStatusMenu = true } // El gatillo ahora es enorme
-                                    .padding(horizontal = 12.dp, vertical = 8.dp) // Inflamos el rectángulo
+                                    .clickable {
+                                        showStatusMenu = true
+                                    } // El gatillo ahora es enorme
+                                    .padding(
+                                        horizontal = 12.dp,
+                                        vertical = 8.dp
+                                    ) // Inflamos el rectángulo
                             ) {
                                 Text(
                                     text = juego.estado,
@@ -339,16 +356,187 @@ fun DetalleJuegoScreen(
                                         onClick = {
                                             showStatusMenu = false
                                             if (juego.estado != opcion) {
-                                                viewModel.cambiarEstadoJuego(juego.id, opcion)
-                                                Toast.makeText(context, "Estado cambiado a $opcion", Toast.LENGTH_SHORT).show()
+                                                if (opcion == "Completed") {
+                                                    showRatingDialog = true
+                                                } else {
+                                                    viewModel.cambiarEstadoJuego(juego.id, opcion)
+                                                    Toast.makeText(context, "Estado cambiado a $opcion", Toast.LENGTH_SHORT).show()
+                                                }
                                             }
                                         }
                                     )
                                 }
                             }
                         }
+                    }
                 }
+
+
+
+                // Tarjeta interactiva de la NOTA (Solo si está Completed)
+                if (juego.estado == "Completed") {
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Card(
+                        colors = CardDefaults.cardColors(containerColor = Color(0xFF1A1A1A)),
+                        shape = RoundedCornerShape(16.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(24.dp).fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Nota personal", color = Color.Gray)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .clickable { showRatingDialog = true }
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) {
+                                Text(
+                                    text = juego.nota?.let { "${it.formatearNota()}/10" } ?: "- / 10",
+                                    color = NeonGreen,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Default.Edit,
+                                    contentDescription = "Editar nota",
+                                    tint = NeonGreen,
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+
+                //  EL DIALOGO VA FUERA PARA QUE PUEDA ABRIRSE DESDE BACKLOG O PLAYING
+                if (showRatingDialog) {
+                    DialogoPuntuarJuego(
+                        tituloDialogo = "Nota de ${juego.titulo}",
+                        notaInicial = juego.nota ?: 5f,
+                        onDismiss = { showRatingDialog = false },
+                        onConfirm = { notaElegida ->
+                            viewModel.completarJuegoConNota(juego.id, notaElegida)
+                            Toast.makeText(context, "Nota guardada: ${notaElegida.formatearNota()}", Toast.LENGTH_SHORT).show()
+                        }
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(50.dp))
             }
         }
     }
-}}
+}
+
+@Composable
+fun DialogoPuntuarJuego(
+    tituloDialogo: String = "Puntuar Juego",
+    notaInicial: Float = 5f,
+    onDismiss: () -> Unit,
+    onConfirm: (Float) -> Unit
+) {
+    // Formateador para que 5.0 salga como "5" y 9.3 como "9.3"
+    fun formatear(valor: Float): String =
+        if (valor % 1f == 0f) valor.toInt().toString() else valor.toString()
+
+    var nota by remember { mutableFloatStateOf(notaInicial) }
+    var textoNota by remember { mutableStateOf(formatear(notaInicial)) }
+
+    // Regex estricta: acepta vacío, 0-9 con opcional . o , y 1 decimal, o 10 con opcional .0 / ,0
+    val regexNota = remember { Regex("^((10([.,]0?)?)|([0-9]([.,][0-9]?)?))?$") }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(tituloDialogo, color = TextWhite, fontWeight = FontWeight.Bold) },
+        text = {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                // Nota grande, centrada y editable
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    OutlinedTextField(
+                        value = textoNota,
+                        onValueChange = { nuevoTexto ->
+                            if (regexNota.matches(nuevoTexto)) {
+                                textoNota = nuevoTexto
+                                val valor = nuevoTexto.replace(',', '.').toFloatOrNull()
+                                if (valor != null) {
+                                    nota = valor
+                                }
+                            }
+                        },
+                        singleLine = true,
+                        modifier = Modifier.width(110.dp),
+                        textStyle = TextStyle(
+                            color = NeonPurple,
+                            fontSize = 32.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            textAlign = TextAlign.Center
+                        ),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        shape = RoundedCornerShape(12.dp),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = NeonPurple,
+                            unfocusedBorderColor = Color.DarkGray,
+                            cursorColor = NeonPurple,
+                            focusedContainerColor = Color(0xFF1A1A1A),
+                            unfocusedContainerColor = Color(0xFF1A1A1A)
+                        )
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "/ 10",
+                        color = Color.Gray,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Slider(
+                    value = nota,
+                    onValueChange = { raw ->
+                        val redondeada = (raw * 10).roundToInt() / 10f
+                        nota = redondeada
+                        textoNota = formatear(redondeada)
+                    },
+                    valueRange = 0f..10f,
+                    steps = 99,
+                    colors = SliderDefaults.colors(
+                        thumbColor = NeonPurple,
+                        activeTrackColor = NeonPurple,
+                        inactiveTrackColor = Color.DarkGray
+                    )
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onConfirm(nota)
+                onDismiss()
+            }) {
+                Text("CONFIRMAR", color = NeonPurple, fontWeight = FontWeight.Bold)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("CANCELAR", color = Color.Gray)
+            }
+        },
+        containerColor = DeepBlack
+    )
+}
+
+fun Float.formatearNota(): String {
+    return if (this % 1f == 0f) this.toInt().toString() else this.toString()
+}
