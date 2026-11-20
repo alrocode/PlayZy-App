@@ -36,6 +36,8 @@ fun LoginScreen(viewModel: JuegoViewModel,
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
+    var cargando by remember { mutableStateOf(false) }
+    var mostrarReenviarCorreo by remember { mutableStateOf(false) }
     val context = LocalContext.current
     Column(
         modifier = Modifier
@@ -107,21 +109,66 @@ fun LoginScreen(viewModel: JuegoViewModel,
         // Boton de entrar
         Button(
             onClick = {
-                if (email.isEmpty() || password.isEmpty()) {
+                if (email.isBlank() || password.isBlank()) {
                     Toast.makeText(context, "Por favor, rellena todos los campos", Toast.LENGTH_SHORT).show()
-                } else {
+                } else if (!cargando) {
+                    cargando = true
+                    mostrarReenviarCorreo = false
                     viewModel.loginUsuario(
                         email = email,
                         passRaw = password,
-                        onSuccess = { userId -> onLoginSuccess(userId) },
-                        onError = { Toast.makeText(context, "Email o contraseña incorrectos ❌", Toast.LENGTH_SHORT).show() }
+                        onSuccess = { userId ->
+                            cargando = false
+                            onLoginSuccess(userId)
+                        },
+                        onError = { msg ->
+                            cargando = false
+                            if (msg.contains("verificar", ignoreCase = true)) {
+                                mostrarReenviarCorreo = true
+                            }
+                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                        }
                     )
                 }
             },
+            enabled = !cargando,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("ENTRAR", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = if (cargando) "COMPROBANDO..." else "ENTRAR",
+                style = MaterialTheme.typography.labelLarge
+            )
+        }
+
+        if (mostrarReenviarCorreo) {
+            Spacer(modifier = Modifier.height(8.dp))
+            TextButton(
+                onClick = {
+                    if (email.isNotBlank() && password.isNotBlank()) {
+                        viewModel.reenviarCorreoVerificacion(
+                            email = email,
+                            passRaw = password,
+                            onEnviado = {
+                                Toast.makeText(
+                                    context,
+                                    "Correo de verificación reenviado 📧",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            },
+                            onError = { err ->
+                                Toast.makeText(context, err, Toast.LENGTH_SHORT).show()
+                            }
+                        )
+                    }
+                }
+            ) {
+                Text(
+                    text = "¿No te llegó el correo? Reenviar verificación",
+                    color = NeonGreen,
+                    fontWeight = FontWeight.Bold
+                )
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

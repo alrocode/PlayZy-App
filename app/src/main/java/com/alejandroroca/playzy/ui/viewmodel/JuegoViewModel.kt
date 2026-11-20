@@ -23,10 +23,14 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-
+import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.tasks.await
+import com.google.firebase.auth.userProfileChangeRequest
 class JuegoViewModel(private val juegoDao: JuegoDao,
                      private val usuarioDao: UsuarioDao
 ) : ViewModel() {
+
+    private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     var currentUserId by mutableIntStateOf(-1)
     var usuarioActivo by mutableStateOf<Usuario?>(null)
     // juegos Completados
@@ -52,45 +56,119 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         if (currentUserId == -1) return
         viewModelScope.launch {
             val juegoConUsuario = juego.copy(id_usuario = currentUserId)
-            juegoDao.insertGame(juego)
+            juegoDao.insertGame(juegoConUsuario)
         }
     }
     fun registrarUsuario(name: String, username: String, email: String, passRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+        val emailLimpio = email.trim()
+        val nombreLimpio = name.trim()
+        val nickLimpio = username.trim()
         viewModelScope.launch {
-            val existe = usuarioDao.buscarPorEmail(email)
-            if (existe != null) {
-                onError("Ese email ya existe")
-            } else {
-                val hash = SeguridadUtils.hashPassword(passRaw)
+            try {
+                val resultado = auth.createUserWithEmailAndPassword(emailLimpio, passRaw).await()
+                val firebaseUser = resultado.user
+                    ?: throw Exception("No se pudo obtener el usuario creado")
+                val perfilFirebase = userProfileChangeRequest {
+                    displayName = "$nombreLimpio ($nickLimpio)"
+                }
+                firebaseUser.updateProfile(perfilFirebase).await()
+                firebaseUser.sendEmailVerification().await()
 
-                val nuevoUsuario = Usuario(
-                    name = name,
-                    username = username,
-                    email = email,
-                    passwordHash = hash
-                )
-                usuarioDao.registrarUsuario(nuevoUsuario)
+                val existenteLocal = usuarioDao.buscarPorEmail(emailLimpio)
+                if (existenteLocal == null) {
+                    val nuevoUsuario = Usuario(
+                        name = nombreLimpio,
+                        username = nickLimpio,
+                        email = emailLimpio,
+                        passwordHash = "firebase_auth"
+                    )
+                    usuarioDao.registrarUsuario(nuevoUsuario)
+                }
+
+                auth.signOut()
                 onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Error al registrar la cuenta")
             }
         }
     }
-    fun loginUsuario(email: String, passRaw: String, onSuccess: (Int) -> Unit, onError: () -> Unit) {
+    fun loginUsuario(
+        email: String,
+        passRaw: String,
+        onSuccess: (Int) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val emailLimpio = email.trim()
+
         viewModelScope.launch {
-            // encriptacion
-            val hash = SeguridadUtils.hashPassword(passRaw)
-            val userEncontrado = usuarioDao.login(email, hash)
+            try {
+                val resultado = auth.signInWithEmailAndPassword(emailLimpio, passRaw).await()
+                val firebaseUser = resultado.user
+                    ?: throw Exception("No se encontró el usuario")
 
-            // busca email y hash, no la contraseña plana
-            val usuario = usuarioDao.login(email, hash)
+                firebaseUser.reload().await()
 
-            if (userEncontrado != null) {
-                currentUserId = userEncontrado.id
-                usuarioActivo = userEncontrado
-                onSuccess(userEncontrado.id)
-            }else {
-                onError()
+                if (!firebaseUser.isEmailVerified) {
+                    onError("Debes verificar tu correo antes de entrar. Revisa tu bandeja o spam.")
+                    return@launch
+                }
+
+                var usuarioLocal = usuarioDao.buscarPorEmail(emailLimpio)
+                if (usuarioLocal == null) {
+                    val rawDisplay = firebaseUser.displayName.orEmpty()
+                    val nombreReal = rawDisplay.substringBefore(" (").ifBlank {
+                        emailLimpio.substringBefore("@").ifBlank { "gamer" }
+                    }.trim()
+                    val nickReal = rawDisplay.substringAfter(" (", missingDelimiterValue = "")
+                        .removeSuffix(")")
+                        .ifBlank { nombreReal }
+                        .trim()
+                    val nuevoLocal = Usuario(
+                        name = nombreReal,
+                        username = nickReal,
+                        email = emailLimpio,
+                        passwordHash = "firebase_auth"
+                    )
+                    usuarioDao.registrarUsuario(nuevoLocal)
+                    usuarioLocal = usuarioDao.buscarPorEmail(emailLimpio)
+                }
+
+                if (usuarioLocal != null) {
+                    currentUserId = usuarioLocal.id
+                    usuarioActivo = usuarioLocal
+                    onSuccess(usuarioLocal.id)
+                } else {
+                    onError("No se pudo cargar el perfil local")
+                }
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "Email o contraseña incorrectos")
             }
         }
+    }
+
+    fun reenviarCorreoVerificacion(
+        email: String,
+        passRaw: String,
+        onEnviado: () -> Unit,
+        onError: (String) -> Unit
+    ){
+        viewModelScope.launch {
+        try {
+            val resultado = auth.signInWithEmailAndPassword(email.trim(), passRaw).await()
+            val user = resultado.user ?: throw Exception("No se pudo iniciar sesión")
+            user.reload().await()
+            if (user.isEmailVerified) {
+                onError("Tu correo ya está verificado, pulsa ENTRAR.")
+                return@launch
+            }
+            user.sendEmailVerification().await()
+            auth.signOut()
+            onEnviado()
+        } catch (e: Exception) {
+            onError(e.localizedMessage ?: "No se pudo reenviar el correo")
+        }
+    }
+
     }
     fun generarDatosDePrueba(onSuccess: () -> Unit){
         viewModelScope.launch {

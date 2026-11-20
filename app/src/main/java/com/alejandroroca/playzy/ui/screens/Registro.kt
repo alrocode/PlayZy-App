@@ -12,22 +12,34 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 // Importa TODO lo de la lógica (remember, mutableStateOf, getValue...)
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 // Importa TODO lo de UI básico (Alignment, Modifier...)
 import androidx.compose.ui.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.text.input.* // Para las contraseñas
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.window.DialogProperties
 import com.alejandroroca.playzy.R
 import com.alejandroroca.playzy.ui.theme.NeonGreen
 import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
+private fun esNombreValido(texto: String): Boolean {
+    // Letras (incluye tildes y ñ), números y espacios; sin paréntesis ni símbolos raros
+    return texto.matches(Regex("^[\\p{L}\\p{N} ]+$"))
+}
+
+private fun esNickValido(texto: String): Boolean {
+    // Solo letras, números y guion bajo '_' (sin espacios, paréntesis ni símbolos)
+    return texto.matches(Regex("^[a-zA-Z0-9_]+$"))
+}
 
 @Composable
 fun RegistroScreen(viewModel: JuegoViewModel,
@@ -39,7 +51,8 @@ fun RegistroScreen(viewModel: JuegoViewModel,
     var password by remember { mutableStateOf("") }
     var passwordRepeat by remember { mutableStateOf("") }
     var isPasswordVisible by remember { mutableStateOf(false) }
-
+    var cargando by remember { mutableStateOf(false) }
+    var mostrarDialogoVerificacion by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
 
     Column(
@@ -72,8 +85,9 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         // Campo nombre
         OutlinedTextField(
             value = name,
-            onValueChange = { name = it },
-            label = { Text("Nombre") },
+            onValueChange = { if (it.length <= 17) name = it },
+            label = { Text("Nombre (máx. 17)") },
+            supportingText = { Text("${name.length}/17", color = Color.Gray) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -82,8 +96,9 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         // username
         OutlinedTextField(
             value = username,
-            onValueChange = { username = it },
-            label = { Text("Nick (Gamer Tag)") },
+            onValueChange = { if (it.length <= 17) username = it },
+            label = { Text("Nick / Gamer Tag (máx. 17)") },
+            supportingText = { Text("${username.length}/17", color = Color.Gray) },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true
         )
@@ -147,33 +162,51 @@ fun RegistroScreen(viewModel: JuegoViewModel,
         // boton registrarse
         Button(
             onClick = {
+                val nombreLimpio = name.trim()
+                val nickLimpio = username.trim()
 
-                if (name.isEmpty() || username.isEmpty() || email.isEmpty() || password.isEmpty()) {
-                    Toast.makeText(context, "Completa todos los campos para continuar", Toast.LENGTH_SHORT).show()
-                } else if (password != passwordRepeat) {
-                    Toast.makeText(context, "Las contraseñas no coinciden", Toast.LENGTH_SHORT).show()
-                } else {
-                    // LLAMADA AL VIEWMODEL
+                val errorValidacion = when {
+                    nombreLimpio.isEmpty() || nickLimpio.isEmpty() || email.isBlank() || password.isBlank() ->
+                        "Completa todos los campos para continuar"
+                    nombreLimpio.length > 17 || nickLimpio.length > 17 ->
+                        "Nombre y nick máximo 17 caracteres"
+                    !esNombreValido(nombreLimpio) ->
+                        "El nombre solo puede llevar letras, números y espacios (sin símbolos ni paréntesis)"
+                    !esNickValido(nickLimpio) ->
+                        "El nick solo puede llevar letras, números y guion bajo (_)"
+                    password != passwordRepeat ->
+                        "Las contraseñas no coinciden"
+                    else -> null
+                }
+
+                if (errorValidacion != null) {
+                    Toast.makeText(context, errorValidacion, Toast.LENGTH_LONG).show()
+                } else if (!cargando) {
+                    cargando = true
                     viewModel.registrarUsuario(
-                        name = name,
-                        username = username,
+                        name = nombreLimpio,
+                        username = nickLimpio,
                         email = email,
                         passRaw = password,
                         onSuccess = {
-                            Toast.makeText(context, "¡Registrado! Ahora inicia sesión", Toast.LENGTH_LONG).show()
-
-                            onNavigateToLogin()
+                            cargando = false
+                            mostrarDialogoVerificacion = true
                         },
                         onError = { errorMsg ->
-                            Toast.makeText(context, errorMsg, Toast.LENGTH_SHORT).show()
+                            cargando = false
+                            Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
                         }
                     )
                 }
             },
+            enabled = !cargando,
             modifier = Modifier.fillMaxWidth().height(50.dp),
             shape = MaterialTheme.shapes.medium
         ) {
-            Text("REGISTRARSE", style = MaterialTheme.typography.labelLarge)
+            Text(
+                text = if (cargando) "ENVIANDO CORREO..." else "REGISTRARSE",
+                style = MaterialTheme.typography.labelLarge
+            )
         }
 
         Spacer(modifier = Modifier.height(16.dp))
@@ -187,7 +220,36 @@ fun RegistroScreen(viewModel: JuegoViewModel,
             )
         }
     }
+
+    if (mostrarDialogoVerificacion) {
+        AlertDialog(
+            onDismissRequest = { },
+            properties = DialogProperties(
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false
+            ),
+            title = { Text("Verifica tu correo") },
+            text = {
+                Text(
+                    "Te hemos enviado un correo de verificación a $email. " +
+                            "Ábrelo (revisa también spam si no lo ves) y confirma tu cuenta antes de iniciar sesión."
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        mostrarDialogoVerificacion = false
+                        onNavigateToLogin()
+                    }
+                ) {
+                    Text("Aceptar")
+                }
+            }
+        )
+    }
 }
+
+
 
 //@Preview(showBackground = true, showSystemUi = true)
 //@Composable
