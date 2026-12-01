@@ -99,9 +99,19 @@ class MainActivity : ComponentActivity() {
                     composable("splash") {
                         SplashScreen(
                             onFinished = {
-                                navController.navigate("login") {
-                                    popUpTo("splash") { inclusive = true }
-                                }
+                                viewModel.comprobarSesionActiva(
+                                    onSesionValida = { userId ->
+                                        viewModel.currentUserId = userId
+                                        navController.navigate("home") {
+                                            popUpTo("splash") { inclusive = true }
+                                        }
+                                    },
+                                    onSinSesion = {
+                                        navController.navigate("login") {
+                                            popUpTo("splash") { inclusive = true }
+                                        }
+                                    }
+                                )
                             }
                         )
                     }
@@ -263,21 +273,29 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
 
     // Estados de vista y ordenación
     val context = LocalContext.current
-    val prefs = remember(viewModel.currentUserId) {
+    val prefs = remember {
         context.getSharedPreferences("playzy_prefs", android.content.Context.MODE_PRIVATE)
     }
-    val claveTamanioUsuario = "tamanio_vista_${viewModel.currentUserId}"
+    val userKey = viewModel.currentUserId.toString()
+    val claveModoUsuario = "modo_vista_$userKey"
+    val claveTamanioUsuario = "tamanio_vista_$userKey"
 
     var modoVista by remember { mutableStateOf("Básico") }
-    var tamanioVista by remember(claveTamanioUsuario) {
-        mutableStateOf(prefs.getString(claveTamanioUsuario, "Grande") ?: "Grande")
+    var tamanioVista by remember { mutableStateOf("Grande") }
+
+    LaunchedEffect(viewModel.currentUserId) {
+        modoVista = prefs.getString(claveModoUsuario, "Básico") ?: "Básico"
+        tamanioVista = prefs.getString(claveTamanioUsuario, "Grande") ?: "Grande"
     }
+
+
 
     var criterioOrden by remember { mutableStateOf("Recientes") }
 
     var showModoMenu by remember { mutableStateOf(false) }
     var showTamanioMenu by remember { mutableStateOf(false) }
     var showOrdenMenu by remember { mutableStateOf(false) }
+
 
     val opcionesOrden = listOf("Recientes", "A - Z", "Z - A", "Más jugados", "Estado")
 
@@ -489,6 +507,7 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                             },
                             onClick = {
                                 modoVista = modo
+                                prefs.edit().putString(claveModoUsuario, modo).apply()
                                 showModoMenu = false
                             }
                         )
@@ -1438,6 +1457,8 @@ fun PerfilScreen(
 
     // sistema nivel
     val nivelCalculado = juegos.size + (horasTotales / 5)
+    //variable para confirmar si esta seguro de cerrar sesion
+    var showConfirmarCerrarSesion by remember { mutableStateOf(false) }
     // lanzador de la galeria de google
     val launcher = rememberLauncherForActivityResult(
         contract = androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia(),
@@ -1638,17 +1659,44 @@ fun PerfilScreen(
                 text = "Cerrar Sesión",
                 isDestructive = true,
                 onClick = {
-                    // se borran datos del usuario en memoria
-                    viewModel.currentUserId = -1
-                    viewModel.usuarioActivo = null
-
-                    navController.navigate("login") {
-                        popUpTo(0) { inclusive = true }
-                    }
+                    showConfirmarCerrarSesion = true
                 }
             )
         }
 
+    }
+    if (showConfirmarCerrarSesion) {
+        AlertDialog(
+            onDismissRequest = { showConfirmarCerrarSesion = false },
+            title = { Text("Cerrar sesión") },
+            text = {
+                Text("¿Seguro que quieres cerrar sesión en PlayZy?")
+            },
+            confirmButton = {
+                Button(
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Color(0xFFFF4D4D),
+                        contentColor = TextWhite
+                    ),
+                    onClick = {
+                        showConfirmarCerrarSesion = false
+                        viewModel.cerrarSesion()
+                        navController.navigate("login") {
+                            popUpTo(0) { inclusive = true }
+                        }
+                    }
+                ) {
+                    Text("Cerrar sesión")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = { showConfirmarCerrarSesion = false }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

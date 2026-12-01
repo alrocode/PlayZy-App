@@ -38,6 +38,9 @@ fun LoginScreen(viewModel: JuegoViewModel,
     var isPasswordVisible by remember { mutableStateOf(false) }
     var cargando by remember { mutableStateOf(false) }
     var mostrarReenviarCorreo by remember { mutableStateOf(false) }
+    var mostrarDialogoRecuperar by remember { mutableStateOf(false) }
+    var emailRecuperacion by remember { mutableStateOf("") }
+    var enviandoRecuperacion by remember { mutableStateOf(false) }
     val context = LocalContext.current
     Column(
         modifier = Modifier
@@ -140,7 +143,18 @@ fun LoginScreen(viewModel: JuegoViewModel,
                 style = MaterialTheme.typography.labelLarge
             )
         }
-
+        TextButton(
+            onClick = {
+                emailRecuperacion = email.trim()
+                mostrarDialogoRecuperar = true
+            }
+        ) {
+            Text(
+                text = "¿Has olvidado tu contraseña?",
+                color = MaterialTheme.colorScheme.primary,
+                fontWeight = FontWeight.Medium
+            )
+        }
         if (mostrarReenviarCorreo) {
             Spacer(modifier = Modifier.height(8.dp))
             TextButton(
@@ -203,6 +217,67 @@ fun LoginScreen(viewModel: JuegoViewModel,
                 style = MaterialTheme.typography.labelLarge
             )
         }
+    }
+
+ // campo de ifs
+
+    if (mostrarDialogoRecuperar) {
+        AlertDialog(
+            onDismissRequest = {
+                if (!enviandoRecuperacion) mostrarDialogoRecuperar = false
+            },
+            title = { Text("Recuperar contraseña") },
+            text = {
+                Column {
+                    Text(
+                        text = "Te enviaremos un enlace para restablecer tu contraseña (revisa también spam).",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedTextField(
+                        value = emailRecuperacion,
+                        onValueChange = { emailRecuperacion = it },
+                        label = { Text("Correo electrónico") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !enviandoRecuperacion,
+                    onClick = {
+                        enviandoRecuperacion = true
+                        viewModel.enviarCorreoRecuperacion(
+                            email = emailRecuperacion,
+                            onEnviado = {
+                                enviandoRecuperacion = false
+                                mostrarDialogoRecuperar = false
+                                Toast.makeText(
+                                    context,
+                                    "Si existe una cuenta con ese correo, te hemos enviado un enlace para restablecer la contraseña",
+                                    Toast.LENGTH_LONG
+                                ).show()
+                            },
+                            onError = { errorMsg ->
+                                enviandoRecuperacion = false
+                                Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    }
+                ) {
+                    Text(if (enviandoRecuperacion) "ENVIANDO..." else "Enviar")
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !enviandoRecuperacion,
+                    onClick = { mostrarDialogoRecuperar = false }
+                ) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 }
 

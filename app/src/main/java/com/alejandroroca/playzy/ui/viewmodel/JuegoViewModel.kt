@@ -170,6 +170,97 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     }
 
     }
+    fun comprobarSesionActiva(
+        onSesionValida: (Int) -> Unit,
+        onSinSesion: () -> Unit
+    ) {
+        val firebaseUser = auth.currentUser
+        if (firebaseUser == null) {
+            onSinSesion()
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                firebaseUser.reload().await()
+                val emailLimpio = firebaseUser.email?.trim().orEmpty()
+
+                if (!firebaseUser.isEmailVerified || emailLimpio.isEmpty()) {
+                    auth.signOut()
+                    onSinSesion()
+                    return@launch
+                }
+
+                var usuarioLocal = usuarioDao.buscarPorEmail(emailLimpio)
+                if (usuarioLocal == null) {
+                    val rawDisplay = firebaseUser.displayName.orEmpty()
+                    val nombreReal = rawDisplay.substringBefore(" (").ifBlank {
+                        emailLimpio.substringBefore("@").ifBlank { "gamer" }
+                    }.trim()
+                    val nickReal = rawDisplay.substringAfter(" (", missingDelimiterValue = "")
+                        .removeSuffix(")")
+                        .ifBlank { nombreReal }
+                        .trim()
+
+                    val nuevoLocal = Usuario(
+                        name = nombreReal,
+                        username = nickReal,
+                        email = emailLimpio,
+                        passwordHash = "firebase_auth"
+                    )
+                    usuarioDao.registrarUsuario(nuevoLocal)
+                    usuarioLocal = usuarioDao.buscarPorEmail(emailLimpio)
+                }
+
+                if (usuarioLocal != null) {
+                    currentUserId = usuarioLocal.id
+                    usuarioActivo = usuarioLocal
+                    onSesionValida(usuarioLocal.id)
+                } else {
+                    onSinSesion()
+                }
+            } catch (e: Exception) {
+                // Si falla la red al recargar pero el usuario ya estaba verificado en caché y existe en Room, le dejamos entrar offline
+                val emailCache = firebaseUser.email?.trim().orEmpty()
+                val usuarioLocal = if (emailCache.isNotEmpty()) usuarioDao.buscarPorEmail(emailCache) else null
+                if (firebaseUser.isEmailVerified && usuarioLocal != null) {
+                    currentUserId = usuarioLocal.id
+                    usuarioActivo = usuarioLocal
+                    onSesionValida(usuarioLocal.id)
+                } else {
+                    onSinSesion()
+                }
+            }
+        }
+    }
+
+    fun cerrarSesion() {
+        auth.signOut()
+        currentUserId = -1
+        usuarioActivo = null
+    }
+
+    fun enviarCorreoRecuperacion(
+        email: String,
+        onEnviado: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val emailLimpio = email.trim()
+        if (emailLimpio.isBlank()) {
+            onError("Escribe un correo electrónico válido")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                auth.sendPasswordResetEmail(emailLimpio).await()
+                onEnviado()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "No se pudo enviar el correo de recuperación")
+            }
+        }
+    }
+
     fun generarDatosDePrueba(onSuccess: () -> Unit){
         viewModelScope.launch {
             // 1. Buscamos si ya existe
