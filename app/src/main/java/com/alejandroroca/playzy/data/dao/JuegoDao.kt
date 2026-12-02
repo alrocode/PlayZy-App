@@ -14,7 +14,7 @@ interface JuegoDao {
     fun getGamesByUser(userId: Int): Flow<List<Juego>>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun insertGame(game: Juego)
+    suspend fun insertGame(game: Juego): Long
 
     @Query("DELETE FROM juegos WHERE id_usuario = :userId")
     suspend fun borrarJuegosDeUsuario(userId: Int)
@@ -33,4 +33,7 @@ interface JuegoDao {
 
     @Query("UPDATE juegos SET horasJugadas = :horas WHERE id = :id")
     suspend fun updateHoras(id: Int, horas: Float)
+
+    @Query("SELECT * FROM sesiones_juego WHERE id_juego = :juegoId")
+    suspend fun getSesionesPorJuego(juegoId: Int): List<SesionJuego>
 }

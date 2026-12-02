@@ -26,6 +26,7 @@ import kotlinx.coroutines.launch
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.tasks.await
 import com.google.firebase.auth.userProfileChangeRequest
+import kotlinx.coroutines.flow.firstOrNull
 class JuegoViewModel(private val juegoDao: JuegoDao,
                      private val usuarioDao: UsuarioDao
 ) : ViewModel() {
@@ -33,6 +34,11 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     var currentUserId by mutableIntStateOf(-1)
     var usuarioActivo by mutableStateOf<Usuario?>(null)
+    //Para importar
+    enum class ModoImportacion {
+        FUSIONAR,
+        REEMPLAZAR_TODO
+    }
     // juegos Completados
     @OptIn(ExperimentalCoroutinesApi::class)
     val juegosCompletados: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
@@ -371,12 +377,12 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         viewModelScope.launch {
             val categoriaAsignada = when {
                 nota == null -> "Sin categoría"
-                nota == 10f -> "Obra maestra"
-                nota >= 9f -> "Top"
-                nota >= 7f -> "Good"
-                nota >= 5f -> "Mid"
-                nota >= 1f -> "Malo"
-                nota >= 0f -> "Injugable"
+                nota >= 9.5f -> "Obra maestra"
+                nota >= 8.5f -> "Top"
+                nota >= 6.5f -> "Good"
+                nota >= 5.5f -> "Mid"
+                nota >= 3.0f -> "Malo"
+                nota >= 0.0f -> "Injugable"
                 else -> "Sin categoría"
             }
 
@@ -406,6 +412,338 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         viewModelScope.launch {
             juegoDao.updateHoras(juegoId, nuevasHoras)
 
+        }
+    }
+    fun exportarBackupZip(
+        uriDestino: android.net.Uri,
+        context: android.content.Context,
+        onExito: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val userId = currentUserId
+        val user = usuarioActivo
+        if (userId == -1 || user == null) {
+            onError("No hay ningún usuario activo para exportar")
+            return
+        }
+
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val juegosActuales = juegosDelUsuario.value
+                val carpetaTemp = java.io.File(context.cacheDir, "playzy_export_tmp").apply {
+                    deleteRecursively()
+                    mkdirs()
+                }
+                val entradasImagenes = mutableListOf<Pair<String, java.io.File>>()
+
+                var fotoZipPath: String? = null
+                user.fotoPerfil?.let { fotoStr ->
+                    val archFoto = copiarUriAArchivoTemporal(context, fotoStr, carpetaTemp, "avatar_$userId")
+                    if (archFoto != null) {
+                        val entryName = "images/${archFoto.name}"
+                        entradasImagenes.add(entryName to archFoto)
+                        fotoZipPath = entryName
+                    }
+                }
+
+                val jsonJuegos = org.json.JSONArray()
+                juegosActuales.forEachIndexed { idx, juego ->
+                    var portadaZipPath: String? = null
+                    juego.imageUrl?.let { imgStr ->
+                        if (!imgStr.startsWith("android.resource://")) {
+                            val archPortada = copiarUriAArchivoTemporal(
+                                context,
+                                imgStr,
+                                carpetaTemp,
+                                "portada_${juego.id}_$idx"
+                            )
+                            if (archPortada != null) {
+                                val entryName = "images/${archPortada.name}"
+                                entradasImagenes.add(entryName to archPortada)
+                                portadaZipPath = entryName
+                            }
+                        }
+                    }
+
+                    val sesiones = juegoDao.getSesionesPorJuego(juego.id)
+                    val jsonSesiones = org.json.JSONArray()
+                    sesiones.forEach { sesion ->
+                        jsonSesiones.put(
+                            org.json.JSONObject().apply {
+                                put("fecha", sesion.fecha)
+                                put("duracionMinutos", sesion.duracionMinutos)
+                            }
+                        )
+                    }
+
+                    jsonJuegos.put(
+                        org.json.JSONObject().apply {
+                            put("titulo", juego.titulo)
+                            put("fechaSalida", juego.fechaSalida ?: org.json.JSONObject.NULL)
+                            put("imageUrlOriginal", juego.imageUrl ?: org.json.JSONObject.NULL)
+                            put("imageZipPath", portadaZipPath ?: org.json.JSONObject.NULL)
+                            put("estado", juego.estado)
+                            put("horasJugadas", juego.horasJugadas.toDouble())
+                            put("genero", juego.genero ?: org.json.JSONObject.NULL)
+                            put("descripcion", juego.descripcion ?: org.json.JSONObject.NULL)
+                            put("categoria", juego.categoria ?: org.json.JSONObject.NULL)
+                            put("nota", juego.nota?.toDouble() ?: org.json.JSONObject.NULL)
+                            put("sesiones", jsonSesiones)
+                        }
+                    )
+                }
+
+                val rootJson = org.json.JSONObject().apply {
+                    put("version", 1)
+                    put("exportedAt", System.currentTimeMillis())
+                    put(
+                        "usuario",
+                        org.json.JSONObject().apply {
+                            put("name", user.name)
+                            put("username", user.username)
+                            put("email", user.email)
+                            put("fotoZipPath", fotoZipPath ?: org.json.JSONObject.NULL)
+                        }
+                    )
+                    put("juegos", jsonJuegos)
+                }
+
+                context.contentResolver.openOutputStream(uriDestino)?.use { outStream ->
+                    java.util.zip.ZipOutputStream(java.io.BufferedOutputStream(outStream)).use { zipOut ->
+                        zipOut.putNextEntry(java.util.zip.ZipEntry("backup.json"))
+                        zipOut.write(rootJson.toString(2).toByteArray(Charsets.UTF_8))
+                        zipOut.closeEntry()
+
+                        entradasImagenes.forEach { (zipEntryName, archivo) ->
+                            zipOut.putNextEntry(java.util.zip.ZipEntry(zipEntryName))
+                            archivo.inputStream().use { input -> input.copyTo(zipOut) }
+                            zipOut.closeEntry()
+                        }
+                    }
+                } ?: throw Exception("No se pudo abrir el archivo de destino")
+
+                carpetaTemp.deleteRecursively()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onExito()
+                }
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onError(e.localizedMessage ?: "Error al exportar el .zip")
+                }
+            }
+        }
+    }
+
+    fun prepararBackupZipParaCompartir(
+        context: android.content.Context,
+        onListo: (android.net.Uri) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val carpetaCompartir = java.io.File(context.cacheDir, "shared_backups").apply {
+            deleteRecursively()
+            mkdirs()
+        }
+        val archivoZip = java.io.File(carpetaCompartir, "playzy_backup.zip")
+        val uriLocal = android.net.Uri.fromFile(archivoZip)
+
+        exportarBackupZip(
+            uriDestino = uriLocal,
+            context = context,
+            onExito = {
+                try {
+                    val contentUri = androidx.core.content.FileProvider.getUriForFile(
+                        context,
+                        "${context.packageName}.fileprovider",
+                        archivoZip
+                    )
+                    onListo(contentUri)
+                } catch (e: Exception) {
+                    onError(e.localizedMessage ?: "No se pudo preparar el archivo para compartir")
+                }
+            },
+            onError = onError
+        )
+    }
+
+    fun importarBackupZip(
+        uriOrigen: android.net.Uri,
+        modo: ModoImportacion,
+        context: android.content.Context,
+        onExito: (Int) -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val userId = currentUserId
+        if (userId == -1) {
+            onError("No hay ningún usuario activo para importar")
+            return
+        }
+
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            try {
+                val carpetaExtraccion = java.io.File(context.cacheDir, "playzy_import_tmp").apply {
+                    deleteRecursively()
+                    mkdirs()
+                }
+                val carpetaMedia = java.io.File(context.filesDir, "playzy_media_$userId").apply {
+                    mkdirs()
+                }
+
+                context.contentResolver.openInputStream(uriOrigen)?.use { inStream ->
+                    java.util.zip.ZipInputStream(java.io.BufferedInputStream(inStream)).use { zipIn ->
+                        var entry = zipIn.nextEntry
+                        while (entry != null) {
+                            val limpio = entry.name.replace("\\", "/")
+                            if (!entry.isDirectory && !limpio.contains("..")) {
+                                val outFile = java.io.File(carpetaExtraccion, limpio)
+                                outFile.parentFile?.mkdirs()
+                                outFile.outputStream().use { out -> zipIn.copyTo(out) }
+                            }
+                            zipIn.closeEntry()
+                            entry = zipIn.nextEntry
+                        }
+                    }
+                } ?: throw Exception("No se pudo leer el archivo .zip seleccionado")
+
+                val archivoJson = java.io.File(carpetaExtraccion, "backup.json")
+                if (!archivoJson.exists()) {
+                    throw Exception("El archivo .zip no contiene backup.json")
+                }
+
+                val rootJson = org.json.JSONObject(archivoJson.readText(Charsets.UTF_8))
+
+                val usuarioObj = rootJson.optJSONObject("usuario")
+                val fotoZip = usuarioObj?.optString("fotoZipPath")?.takeIf { it.isNotBlank() && it != "null" }
+                var nuevaFotoUri: String? = null
+                if (fotoZip != null) {
+                    val origenFoto = java.io.File(carpetaExtraccion, fotoZip)
+                    if (origenFoto.exists()) {
+                        val destFoto = java.io.File(carpetaMedia, "perfil_${System.currentTimeMillis()}_${origenFoto.name}")
+                        origenFoto.copyTo(destFoto, overwrite = true)
+                        nuevaFotoUri = android.net.Uri.fromFile(destFoto).toString()
+                    }
+                }
+
+                if (modo == ModoImportacion.REEMPLAZAR_TODO) {
+                    juegoDao.borrarJuegosDeUsuario(userId)
+                }
+
+                val juegosExistentes = if (modo == ModoImportacion.FUSIONAR) {
+                    juegoDao.getGamesByUser(userId).firstOrNull() ?: emptyList()
+                } else {
+                    emptyList()
+                }
+
+                val juegosArray = rootJson.optJSONArray("juegos") ?: org.json.JSONArray()
+                var totalAnadidos = 0
+
+                for (i in 0 until juegosArray.length()) {
+                    val item = juegosArray.getJSONObject(i)
+                    val titulo = item.optString("titulo").trim()
+                    if (titulo.isEmpty()) continue
+
+                    val yaExiste = modo == ModoImportacion.FUSIONAR &&
+                            juegosExistentes.any { it.titulo.equals(titulo, ignoreCase = true) }
+
+                    if (yaExiste) {
+                        continue
+                    }
+
+                    val portadaZip = item.optString("imageZipPath").takeIf { it.isNotBlank() && it != "null" }
+                    val portadaOriginal = item.optString("imageUrlOriginal").takeIf { it.isNotBlank() && it != "null" }
+
+                    val imagenFinal = if (portadaZip != null && java.io.File(carpetaExtraccion, portadaZip).exists()) {
+                        val origenPortada = java.io.File(carpetaExtraccion, portadaZip)
+                        val destPortada = java.io.File(carpetaMedia, "portada_${System.currentTimeMillis()}_${i}_${origenPortada.name}")
+                        origenPortada.copyTo(destPortada, overwrite = true)
+                        android.net.Uri.fromFile(destPortada).toString()
+                    } else {
+                        portadaOriginal
+                    }
+
+                    val fechaSalida = item.optString("fechaSalida").takeIf { it.isNotBlank() && it != "null" }
+                    val estado = item.optString("estado", "Backlog")
+                    val horasJugadas = item.optDouble("horasJugadas", 0.0).toFloat()
+                    val genero = item.optString("genero").takeIf { it.isNotBlank() && it != "null" } ?: "Desconocido"
+                    val descripcion = item.optString("descripcion").takeIf { it.isNotBlank() && it != "null" } ?: "Sin descripción disponible."
+                    val categoria = item.optString("categoria").takeIf { it.isNotBlank() && it != "null" }
+                    val nota = if (item.has("nota") && !item.isNull("nota")) {
+                        item.optDouble("nota").toFloat()
+                    } else {
+                        null
+                    }
+
+                    val nuevoJuego = Juego(
+                        titulo = titulo,
+                        fechaSalida = fechaSalida,
+                        imageUrl = imagenFinal,
+                        estado = estado,
+                        horasJugadas = horasJugadas,
+                        genero = genero,
+                        descripcion = descripcion,
+                        categoria = categoria,
+                        nota = nota,
+                        id_usuario = userId
+                    )
+                    val juegoIdDestino = juegoDao.insertGame(nuevoJuego).toInt()
+
+                    val sesionesArray = item.optJSONArray("sesiones") ?: org.json.JSONArray()
+                    for (s in 0 until sesionesArray.length()) {
+                        val sObj = sesionesArray.getJSONObject(s)
+                        val fechaSesion = sObj.optLong("fecha", System.currentTimeMillis())
+                        val duracionMin = sObj.optLong("duracionMinutos", 0L)
+                        juegoDao.insertarSesion(
+                            SesionJuego(
+                                fecha = fechaSesion,
+                                duracionMinutos = duracionMin,
+                                id_juego = juegoIdDestino
+                            )
+                        )
+                    }
+
+                    totalAnadidos++
+                }
+
+                if (nuevaFotoUri != null) {
+                    usuarioActivo?.let { actual ->
+                        val userActualizado = actual.copy(fotoPerfil = nuevaFotoUri)
+                        usuarioDao.updateUsuario(userActualizado)
+                        kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                            usuarioActivo = userActualizado
+                        }
+                    }
+                }
+
+                carpetaExtraccion.deleteRecursively()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onExito(totalAnadidos)
+                }
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    onError(e.localizedMessage ?: "Error al importar el .zip")
+                }
+            }
+        }
+    }
+
+    private fun copiarUriAArchivoTemporal(
+        context: android.content.Context,
+        uriStr: String,
+        carpetaDestino: java.io.File,
+        prefijo: String
+    ): java.io.File? {
+        return try {
+            val uri = android.net.Uri.parse(uriStr)
+            val ext = context.contentResolver.getType(uri)
+                ?.substringAfter("/")
+                ?.substringBefore("+")
+                ?: "jpg"
+            val outFile = java.io.File(carpetaDestino, "$prefijo.$ext")
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                outFile.outputStream().use { output -> input.copyTo(output) }
+            } ?: return null
+            outFile
+        } catch (_: Exception) {
+            null
         }
     }
 
