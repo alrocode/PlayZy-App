@@ -36,4 +36,16 @@ interface JuegoDao {
 
     @Query("SELECT * FROM sesiones_juego WHERE id_juego = :juegoId")
     suspend fun getSesionesPorJuego(juegoId: Int): List<SesionJuego>
+
+    @Query("SELECT * FROM juegos WHERE id = :juegoId LIMIT 1")
+    suspend fun getGameById(juegoId: Int): Juego?
+
+    @Query("UPDATE juegos SET imageUrl = :nuevaUrl WHERE id = :juegoId")
+    suspend fun actualizarImagenJuego(juegoId: Int, nuevaUrl: String?)
+
+    @Query("DELETE FROM sesiones_juego WHERE id_juego = :juegoId")
+    suspend fun borrarSesionesDeJuego(juegoId: Int)
+
+    @Query("DELETE FROM juegos WHERE id = :juegoId")
+    suspend fun borrarJuegoPorId(juegoId: Int)
 }

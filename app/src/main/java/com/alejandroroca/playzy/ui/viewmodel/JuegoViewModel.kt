@@ -12,33 +12,35 @@ import com.alejandroroca.playzy.data.dao.UsuarioDao
 import com.alejandroroca.playzy.data.model.Juego
 import com.alejandroroca.playzy.data.model.SesionJuego
 import com.alejandroroca.playzy.data.model.Usuario
-
 import com.alejandroroca.playzy.util.SeguridadUtils
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
-import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.tasks.await
-import com.google.firebase.auth.userProfileChangeRequest
-import kotlinx.coroutines.flow.firstOrNull
-class JuegoViewModel(private val juegoDao: JuegoDao,
-                     private val usuarioDao: UsuarioDao
+
+class JuegoViewModel(
+    private val juegoDao: JuegoDao,
+    private val usuarioDao: UsuarioDao
 ) : ViewModel() {
 
     private val auth: FirebaseAuth = FirebaseAuth.getInstance()
     var currentUserId by mutableIntStateOf(-1)
     var usuarioActivo by mutableStateOf<Usuario?>(null)
-    //Para importar
+
+    // Para importar
     enum class ModoImportacion {
         FUSIONAR,
         REEMPLAZAR_TODO
     }
+
     // juegos Completados
     @OptIn(ExperimentalCoroutinesApi::class)
     val juegosCompletados: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
@@ -46,13 +48,12 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             if (id != -1) juegoDao.getGamesByUser(id) else flowOf(emptyList())
         }
         .map { lista ->
-
             lista.filter { it.estado == "Completed" }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val juegosDelUsuario: StateFlow<List<Juego>> = androidx.compose.runtime.snapshotFlow { currentUserId }
+    val juegosDelUsuario: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
         .flatMapLatest { id ->
             if (id != -1) juegoDao.getGamesByUser(id) else flowOf(emptyList())
         }
@@ -65,7 +66,15 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             juegoDao.insertGame(juegoConUsuario)
         }
     }
-    fun registrarUsuario(name: String, username: String, email: String, passRaw: String, onSuccess: () -> Unit, onError: (String) -> Unit) {
+
+    fun registrarUsuario(
+        name: String,
+        username: String,
+        email: String,
+        passRaw: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
         val emailLimpio = email.trim()
         val nombreLimpio = name.trim()
         val nickLimpio = username.trim()
@@ -98,6 +107,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             }
         }
     }
+
     fun loginUsuario(
         email: String,
         passRaw: String,
@@ -157,25 +167,25 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         passRaw: String,
         onEnviado: () -> Unit,
         onError: (String) -> Unit
-    ){
+    ) {
         viewModelScope.launch {
-        try {
-            val resultado = auth.signInWithEmailAndPassword(email.trim(), passRaw).await()
-            val user = resultado.user ?: throw Exception("No se pudo iniciar sesión")
-            user.reload().await()
-            if (user.isEmailVerified) {
-                onError("Tu correo ya está verificado, pulsa ENTRAR.")
-                return@launch
+            try {
+                val resultado = auth.signInWithEmailAndPassword(email.trim(), passRaw).await()
+                val user = resultado.user ?: throw Exception("No se pudo iniciar sesión")
+                user.reload().await()
+                if (user.isEmailVerified) {
+                    onError("Tu correo ya está verificado, pulsa ENTRAR.")
+                    return@launch
+                }
+                user.sendEmailVerification().await()
+                auth.signOut()
+                onEnviado()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "No se pudo reenviar el correo")
             }
-            user.sendEmailVerification().await()
-            auth.signOut()
-            onEnviado()
-        } catch (e: Exception) {
-            onError(e.localizedMessage ?: "No se pudo reenviar el correo")
         }
     }
 
-    }
     fun comprobarSesionActiva(
         onSesionValida: (Int) -> Unit,
         onSinSesion: () -> Unit
@@ -226,7 +236,6 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                     onSinSesion()
                 }
             } catch (e: Exception) {
-                // Si falla la red al recargar pero el usuario ya estaba verificado en caché y existe en Room, le dejamos entrar offline
                 val emailCache = firebaseUser.email?.trim().orEmpty()
                 val usuarioLocal = if (emailCache.isNotEmpty()) usuarioDao.buscarPorEmail(emailCache) else null
                 if (firebaseUser.isEmailVerified && usuarioLocal != null) {
@@ -267,14 +276,12 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
         }
     }
 
-    fun generarDatosDePrueba(onSuccess: () -> Unit){
+    fun generarDatosDePrueba(onSuccess: () -> Unit) {
         viewModelScope.launch {
-            // 1. Buscamos si ya existe
             var testUser = usuarioDao.buscarPorEmail("test@test.com")
-            if(testUser == null) {
-
+            if (testUser == null) {
                 val hash = SeguridadUtils.hashPassword("1234")
-                val nuevo = Usuario( //Si no existye se crea al momento
+                val nuevo = Usuario(
                     name = "PlayZy Tester",
                     username = "tester",
                     email = "test@test.com",
@@ -283,91 +290,83 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                 usuarioDao.registrarUsuario(nuevo)
                 testUser = usuarioDao.buscarPorEmail("test@test.com")
             }
-                testUser?.let { usuario ->
-                    currentUserId = usuario.id
-                    usuarioActivo=usuario
-                    juegoDao.borrarJuegosDeUsuario(usuario.id)
-                    val uriElden = "android.resource://com.alejandroroca.playzy/drawable/eldenring"
-                    val uriRdr2 = "android.resource://com.alejandroroca.playzy/drawable/rdr2"
-                    val uriCyberpunk = "android.resource://com.alejandroroca.playzy/drawable/cyberpunk"
-                    val juegoprueba1 = Juego(titulo = "Elden Ring",
-                        imageUrl = uriElden,
-                        fechaSalida = "2022",
-                        estado = "Playing",
-                        id_usuario = usuario.id,
-                        genero = "Action, RPG",
-                        descripcion = "Levántate, Sinluz, y déjate guiar por la gracia para esgrimir el poder del Círculo de Elden y convertirte en un Señor del Círculo en las Tierras Intermedias."                        )
-                    val juegoprueba2 = Juego(
-                        titulo = "Red Dead Redemption 2",
-                        imageUrl = uriRdr2,
-                        fechaSalida = "2018",
-                        estado = "Completed",
-                        id_usuario = usuario.id,
-                        genero = "Action, Adventure",
-                        descripcion = "América, 1899. Arthur Morgan y la banda de Van der Linde son forajidos en busca y captura. Deberán atracar, robar y luchar para sobrevivir en el escarpado territorio del corazón de los Estados Unidos."
-                    )
-
-                    val juegoprueba3 = Juego(
-                        titulo = "Cyberpunk 2077",
-                        imageUrl = uriCyberpunk,
-                        fechaSalida = "2020",
-                        estado = "Backlog",
-                        id_usuario = usuario.id,
-                        genero = "RPG, Cyberpunk",
-                        descripcion = "Un RPG de aventura y acción de mundo abierto ambientado en la megalópolis de Night City, donde juegas como V, un mercenario ciberpunk envuelto en una lucha por la supervivencia."
-                    )
-                    juegoDao.insertGame(juegoprueba1)
-                    juegoDao.insertGame(juegoprueba2)
-                    juegoDao.insertGame(juegoprueba3)
-                    kotlinx.coroutines.Dispatchers.Main.dispatch(
-                        kotlin.coroutines.EmptyCoroutineContext,
-                        Runnable { onSuccess() }
-                    )
-                }
-
+            testUser?.let { usuario ->
+                currentUserId = usuario.id
+                usuarioActivo = usuario
+                juegoDao.borrarJuegosDeUsuario(usuario.id)
+                val uriElden = "android.resource://com.alejandroroca.playzy/drawable/eldenring"
+                val uriRdr2 = "android.resource://com.alejandroroca.playzy/drawable/rdr2"
+                val uriCyberpunk = "android.resource://com.alejandroroca.playzy/drawable/cyberpunk"
+                val juegoprueba1 = Juego(
+                    titulo = "Elden Ring",
+                    imageUrl = uriElden,
+                    fechaSalida = "2022",
+                    estado = "Playing",
+                    id_usuario = usuario.id,
+                    genero = "Action, RPG",
+                    descripcion = "Levántate, Sinluz, y déjate guiar por la gracia para esgrimir el poder del Círculo de Elden y convertirte en un Señor del Círculo en las Tierras Intermedias."
+                )
+                val juegoprueba2 = Juego(
+                    titulo = "Red Dead Redemption 2",
+                    imageUrl = uriRdr2,
+                    fechaSalida = "2018",
+                    estado = "Completed",
+                    id_usuario = usuario.id,
+                    genero = "Action, Adventure",
+                    descripcion = "América, 1899. Arthur Morgan y la banda de Van der Linde son forajidos en busca y captura. Deberán atracar, robar y luchar para sobrevivir en el escarpado territorio del corazón de los Estados Unidos."
+                )
+                val juegoprueba3 = Juego(
+                    titulo = "Cyberpunk 2077",
+                    imageUrl = uriCyberpunk,
+                    fechaSalida = "2020",
+                    estado = "Backlog",
+                    id_usuario = usuario.id,
+                    genero = "RPG, Cyberpunk",
+                    descripcion = "Un RPG de aventura y acción de mundo abierto ambientado en la megalópolis de Night City, donde juegas como V, un mercenario ciberpunk envuelto en una lucha por la supervivencia."
+                )
+                juegoDao.insertGame(juegoprueba1)
+                juegoDao.insertGame(juegoprueba2)
+                juegoDao.insertGame(juegoprueba3)
+                kotlinx.coroutines.Dispatchers.Main.dispatch(
+                    kotlin.coroutines.EmptyCoroutineContext,
+                    Runnable { onSuccess() }
+                )
+            }
         }
     }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val juegosActivos: StateFlow<List<Juego>> = snapshotFlow { currentUserId }
         .flatMapLatest { id ->
             if (id != -1) juegoDao.getGamesByUser(id) else flowOf(emptyList())
         }
         .map { lista ->
-
             lista.filter { it.estado != "Completed" }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 
-
-
     fun finalizarSesion(juegoId: Int, segundosJugados: Long) {
         viewModelScope.launch {
-
             val minutosParaHistorial = segundosJugados / 60
 
-            //  si es menos de 1 minuto no añadimos
+            // si es menos de 1 minuto no añadimos
             if (minutosParaHistorial >= 1) {
                 val nuevaSesion = SesionJuego(
                     id_juego = juegoId,
                     duracionMinutos = minutosParaHistorial,
                     fecha = System.currentTimeMillis()
                 )
-
                 juegoDao.insertarSesion(nuevaSesion)
+            } else {
+                return@launch
             }
-            else{return@launch}
 
-         //actualizar
             val juegoActual = juegosActivos.value.find { it.id == juegoId }
                 ?: juegosCompletados.value.find { it.id == juegoId }
 
             if (juegoActual != null) {
-
                 val horasNuevas = segundosJugados / 3600f
-
                 val totalActualizado = juegoActual.horasJugadas + horasNuevas
-
-
                 juegoDao.updateHoras(juegoId, totalActualizado)
             }
         }
@@ -386,23 +385,21 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                 else -> "Sin categoría"
             }
 
-
             juegoDao.marcarComoCompletado(gameId, categoriaAsignada, nota)
         }
     }
 
-    fun cambiarEstadoJuego(juegoId: Int, nuevoEstado: String){
+    fun cambiarEstadoJuego(juegoId: Int, nuevoEstado: String) {
         viewModelScope.launch {
             juegoDao.actualizarEstado(juegoId, nuevoEstado)
         }
     }
+
     fun actualizarFotoPerfil(uri: String?) {
         viewModelScope.launch {
             usuarioActivo?.let { user ->
-
                 val usuarioActualizado = user.copy(fotoPerfil = uri)
                 usuarioDao.updateUsuario(usuarioActualizado)
-
                 usuarioActivo = usuarioActualizado
             }
         }
@@ -411,9 +408,33 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     fun actualizarHorasJuego(juegoId: Int, nuevasHoras: Float) {
         viewModelScope.launch {
             juegoDao.updateHoras(juegoId, nuevasHoras)
-
         }
     }
+
+    fun actualizarImagenJuego(juegoId: Int, nuevaUrl: String?) {
+        viewModelScope.launch {
+            juegoDao.actualizarImagenJuego(juegoId, nuevaUrl)
+        }
+    }
+    fun eliminarJuego(juegoId: Int, context: android.content.Context) {
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            juegoDao.borrarSesionesDeJuego(juegoId)
+            juegoDao.borrarJuegoPorId(juegoId)
+
+            // Borra las portadas recortadas y la copia original de ese juego
+            val dirCovers = java.io.File(context.filesDir, "playzy_covers")
+            dirCovers.listFiles { f -> f.name.startsWith("cover_${juegoId}_") }?.forEach { it.delete() }
+            java.io.File(java.io.File(context.filesDir, "playzy_covers_orig"), "orig_${juegoId}.jpg").delete()
+
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (com.alejandroroca.playzy.util.SesionPlayZoneManager.juegoSeleccionado?.id == juegoId) {
+                    com.alejandroroca.playzy.util.SesionPlayZoneManager.resetearEstado(context)
+                    com.alejandroroca.playzy.util.SesionPlayZoneManager.seleccionarJuego(null)
+                }
+            }
+        }
+    }
+
     fun exportarBackupZip(
         uriDestino: android.net.Uri,
         context: android.content.Context,
@@ -434,6 +455,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                     deleteRecursively()
                     mkdirs()
                 }
+                val dirOriginales = java.io.File(context.filesDir, "playzy_covers_orig")
                 val entradasImagenes = mutableListOf<Pair<String, java.io.File>>()
 
                 var fotoZipPath: String? = null
@@ -465,6 +487,17 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                         }
                     }
 
+                    // También guardamos la foto original sin recortar si existe para ese juego
+                    var originalZipPath: String? = null
+                    val archivoOriginal = java.io.File(dirOriginales, "orig_${juego.id}.jpg")
+                    if (archivoOriginal.exists()) {
+                        val copiaOrig = java.io.File(carpetaTemp, "orig_${juego.id}_$idx.jpg")
+                        archivoOriginal.copyTo(copiaOrig, overwrite = true)
+                        val entryNameOrig = "images/${copiaOrig.name}"
+                        entradasImagenes.add(entryNameOrig to copiaOrig)
+                        originalZipPath = entryNameOrig
+                    }
+
                     val sesiones = juegoDao.getSesionesPorJuego(juego.id)
                     val jsonSesiones = org.json.JSONArray()
                     sesiones.forEach { sesion ->
@@ -482,6 +515,7 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                             put("fechaSalida", juego.fechaSalida ?: org.json.JSONObject.NULL)
                             put("imageUrlOriginal", juego.imageUrl ?: org.json.JSONObject.NULL)
                             put("imageZipPath", portadaZipPath ?: org.json.JSONObject.NULL)
+                            put("originalZipPath", originalZipPath ?: org.json.JSONObject.NULL)
                             put("estado", juego.estado)
                             put("horasJugadas", juego.horasJugadas.toDouble())
                             put("genero", juego.genero ?: org.json.JSONObject.NULL)
@@ -587,6 +621,9 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                 val carpetaMedia = java.io.File(context.filesDir, "playzy_media_$userId").apply {
                     mkdirs()
                 }
+                val dirOriginales = java.io.File(context.filesDir, "playzy_covers_orig").apply {
+                    mkdirs()
+                }
 
                 context.contentResolver.openInputStream(uriOrigen)?.use { inStream ->
                     java.util.zip.ZipInputStream(java.io.BufferedInputStream(inStream)).use { zipIn ->
@@ -686,6 +723,17 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
                     )
                     val juegoIdDestino = juegoDao.insertGame(nuevoJuego).toInt()
 
+                    // Restaura la foto original sin recortar para que funcione el botón "Original"
+                    val originalZip = item.optString("originalZipPath")
+                        .takeIf { it.isNotBlank() && it != "null" }
+                    if (originalZip != null) {
+                        val origenOriginal = java.io.File(carpetaExtraccion, originalZip)
+                        if (origenOriginal.exists()) {
+                            val destOriginal = java.io.File(dirOriginales, "orig_${juegoIdDestino}.jpg")
+                            origenOriginal.copyTo(destOriginal, overwrite = true)
+                        }
+                    }
+
                     val sesionesArray = item.optJSONArray("sesiones") ?: org.json.JSONArray()
                     for (s in 0 until sesionesArray.length()) {
                         val sObj = sesionesArray.getJSONObject(s)
@@ -733,6 +781,14 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
     ): java.io.File? {
         return try {
             val uri = android.net.Uri.parse(uriStr)
+            if (uri.scheme == "file") {
+                val origen = uri.path?.let { java.io.File(it) } ?: return null
+                if (!origen.exists()) return null
+                val ext = origen.extension.ifBlank { "jpg" }
+                val outFile = java.io.File(carpetaDestino, "$prefijo.$ext")
+                origen.copyTo(outFile, overwrite = true)
+                return outFile
+            }
             val ext = context.contentResolver.getType(uri)
                 ?.substringAfter("/")
                 ?.substringBefore("+")
@@ -746,5 +802,4 @@ class JuegoViewModel(private val juegoDao: JuegoDao,
             null
         }
     }
-
 }

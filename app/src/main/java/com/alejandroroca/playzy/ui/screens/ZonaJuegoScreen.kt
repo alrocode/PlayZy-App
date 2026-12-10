@@ -1,6 +1,8 @@
 package com.alejandroroca.playzy.ui.screens
 
+import android.Manifest
 import android.annotation.SuppressLint
+import android.content.pm.PackageManager
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
@@ -88,10 +90,15 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import kotlinx.coroutines.Job
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.graphics.FilterQuality
+import androidx.core.content.ContextCompat
 import coil.ImageLoader
 import coil.decode.GifDecoder
 import coil.decode.ImageDecoderDecoder
+import com.alejandroroca.playzy.util.SesionPlayZoneManager
+
 
 @Composable
 fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
@@ -99,31 +106,72 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
 
     val juegosActivos by viewModel.juegosActivos.collectAsState()
 
-    var juegoSeleccionado by remember { mutableStateOf<Juego?>(null) }
-    var estaJugando by remember { mutableStateOf(false) }
-    var tiempoSeg by remember { mutableLongStateOf(0L) }
+    val juegoSeleccionado = SesionPlayZoneManager.juegoSeleccionado
+    val estaJugando = SesionPlayZoneManager.estaJugando
+    val tiempoSeg = SesionPlayZoneManager.tiempoSeg
+    val puedeCambiarJuego = SesionPlayZoneManager.puedeCambiarJuego
+
     var mostrarSelectorDialog by remember { mutableStateOf(false) }
     var mostrarRuletaDialog by remember { mutableStateOf(false) }
     var busquedaJuego by remember { mutableStateOf("") }
 
-    val puedeCambiarJuego = !estaJugando && tiempoSeg == 0L
+    fun iniciarSesionServicio() {
+        if (tiempoSeg == 0L) {
+            SesionPlayZoneManager.iniciar(context)
+        } else {
+            SesionPlayZoneManager.reanudar(context)
+        }
+    }
+    val permisoNotificacionesLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) { concedido ->
+        if (!concedido) {
+            Toast.makeText(
+                context,
+                "Sin permiso de notificaciones no se verá el cronómetro en la barra",
+                Toast.LENGTH_SHORT
+            ).show()
+        }
+        iniciarSesionServicio()
+    }
+    fun alPulsarBotonPrincipal() {
+        if (juegoSeleccionado == null) return
+        if (estaJugando) {
+            SesionPlayZoneManager.pausar(context)
+            return
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val yaConcedido = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!yaConcedido) {
+                permisoNotificacionesLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                return
+            }
+        }
+        iniciarSesionServicio()
+    }
 
     // Sincroniza el juego seleccionado si cambia la lista en Room
     LaunchedEffect(juegosActivos) {
-        juegoSeleccionado?.let { actual ->
-            juegoSeleccionado = juegosActivos.find { it.id == actual.id }
+        SesionPlayZoneManager.sincronizarConJuegosActivos(juegosActivos)
+    }
+
+    // Refresca el cronómetro en UI cada segundo mientras está en marcha
+    LaunchedEffect(estaJugando) {
+        SesionPlayZoneManager.refrescarTiempo()
+        while (estaJugando) {
+            delay(1000L)
+            SesionPlayZoneManager.refrescarTiempo()
         }
     }
 
-    // Reloj real basado en System.currentTimeMillis() para no perder segundos
-    LaunchedEffect(estaJugando) {
-        if (estaJugando) {
-            val inicio = System.currentTimeMillis()
-            val tiempoAcumulado = tiempoSeg
-            while (estaJugando) {
-                delay(1000L)
-                tiempoSeg = tiempoAcumulado + (System.currentTimeMillis() - inicio) / 1000
-            }
+
+    // Evita que quede un cronómetro colgado si el juego seleccionado desaparece o pasa a null
+    LaunchedEffect(juegoSeleccionado) {
+        if (juegoSeleccionado == null && (estaJugando || tiempoSeg > 0L)) {
+            SesionPlayZoneManager.resetearEstado(context)
         }
     }
 
@@ -166,7 +214,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
         TarjetaJuegoSeleccionado(
             juego = juegoSeleccionado,
             puedeLimpiar = puedeCambiarJuego,
-            onLimpiar = { juegoSeleccionado = null },
+            onLimpiar = { SesionPlayZoneManager.seleccionarJuego(null) },
             onClick = {
                 if (puedeCambiarJuego && juegosActivos.isNotEmpty()) {
                     busquedaJuego = ""
@@ -190,7 +238,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
                 onClick = {
                     if (juegosActivos.size == 1) {
                         val unico = juegosActivos.first()
-                        juegoSeleccionado = unico
+                        SesionPlayZoneManager.seleccionarJuego(unico)
                         Toast.makeText(
                             context,
                             "Solo tienes 1 juego activo: ${unico.titulo}",
@@ -228,11 +276,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
             colorSuperior = NeonPurple,
             colorBase = Color(0xFF5E3A96),
             colorContenido = DeepBlack,
-            onClick = {
-                if (juegoSeleccionado != null) {
-                    estaJugando = !estaJugando
-                }
-            }
+            onClick = { alPulsarBotonPrincipal() }
         )
 
         // Botón para finalizar y guardar (solo visible cuando hay sesión iniciada)
@@ -245,11 +289,10 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
             ) {
                 OutlinedButton(
                     onClick = {
-                        estaJugando = false
-                        val juego = juegoSeleccionado
+                        val (juego, totalSeg) = SesionPlayZoneManager.obtenerSegundosFinalesYReset(context)
                         if (juego != null) {
-                            if (tiempoSeg >= 60L) {
-                                viewModel.finalizarSesion(juego.id, tiempoSeg)
+                            if (totalSeg >= 60L) {
+                                viewModel.finalizarSesion(juego.id, totalSeg)
                                 Toast.makeText(
                                     context,
                                     "Sesión guardada en ${juego.titulo} ✅",
@@ -263,7 +306,6 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
                                 ).show()
                             }
                         }
-                        tiempoSeg = 0L
                     },
                     modifier = Modifier
                         .fillMaxWidth()
@@ -399,7 +441,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
                                             else Color.White.copy(alpha = 0.04f)
                                         )
                                         .clickable {
-                                            juegoSeleccionado = juego
+                                            SesionPlayZoneManager.seleccionarJuego(juego)
                                             mostrarSelectorDialog = false
                                         }
                                         .padding(10.dp),
@@ -462,7 +504,7 @@ fun ZonaJuegoScreen(viewModel: JuegoViewModel) {
             juegos = juegosActivos,
             juegoActual = juegoSeleccionado,
             onSeleccionar = { ganador ->
-                juegoSeleccionado = ganador
+                SesionPlayZoneManager.seleccionarJuego(ganador)
                 mostrarRuletaDialog = false
             },
             onCancelar = { mostrarRuletaDialog = false }
