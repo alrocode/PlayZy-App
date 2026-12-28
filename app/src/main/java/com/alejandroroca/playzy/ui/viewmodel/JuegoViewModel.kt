@@ -405,6 +405,42 @@ class JuegoViewModel(
         }
     }
 
+    fun actualizarPerfilUsuario(
+        nuevoNombre: String,
+        nuevoUsername: String,
+        onSuccess: () -> Unit,
+        onError: (String) -> Unit
+    ) {
+        val nombreLimpio = nuevoNombre.trim()
+        val nickLimpio = nuevoUsername.trim()
+        val usuarioActual = usuarioActivo
+        val firebaseUser = auth.currentUser
+
+        if (usuarioActual == null || firebaseUser == null) {
+            onError("No hay una sesión activa")
+            return
+        }
+
+        viewModelScope.launch {
+            try {
+                val perfilFirebase = userProfileChangeRequest {
+                    displayName = "$nombreLimpio ($nickLimpio)"
+                }
+                firebaseUser.updateProfile(perfilFirebase).await()
+
+                val usuarioActualizado = usuarioActual.copy(
+                    name = nombreLimpio,
+                    username = nickLimpio
+                )
+                usuarioDao.updateUsuario(usuarioActualizado)
+                usuarioActivo = usuarioActualizado
+                onSuccess()
+            } catch (e: Exception) {
+                onError(e.localizedMessage ?: "No se pudieron guardar los cambios")
+            }
+        }
+    }
+
     fun actualizarHorasJuego(juegoId: Int, nuevasHoras: Float) {
         viewModelScope.launch {
             juegoDao.updateHoras(juegoId, nuevasHoras)

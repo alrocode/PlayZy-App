@@ -46,10 +46,11 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.material.icons.automirrored.outlined.ExitToApp
 import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.*
-import androidx.compose.material3.ListItemDefaults.contentColor
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -81,7 +82,16 @@ import com.alejandroroca.playzy.ui.theme.StatusYellow
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import kotlinx.coroutines.launch
 import com.alejandroroca.playzy.ui.screens.AniadirJuegoScreen
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import com.alejandroroca.playzy.ui.theme.MontserratFont
 import com.alejandroroca.playzy.ui.theme.NeonPurple
+import com.alejandroroca.playzy.ui.theme.OrbitronFont
+import com.alejandroroca.playzy.ui.theme.VividPurple
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 import kotlinx.coroutines.delay
 
@@ -955,6 +965,9 @@ fun PerfilScreen(
 
     // sistema nivel
     val nivelCalculado = juegos.size + (horasTotales / 5)
+    val nivelActual = nivelCalculado.toInt()
+    val progresoNivel = (nivelCalculado - nivelActual).coerceIn(0f, 1f)
+    val codigoJugador = "P-${String.format("%02d", usuario?.id ?: 0)}"
     //variable para confirmar si esta seguro de cerrar sesion
     var showConfirmarCerrarSesion by remember { mutableStateOf(false) }
     // lanzador de la galeria de google
@@ -975,9 +988,11 @@ fun PerfilScreen(
     // ventana de ver la foto en grande
     if (showBigImage && usuario?.fotoPerfil != null) {
         Dialog(onDismissRequest = { showBigImage = false }) {
-            Box(modifier = Modifier
-                .fillMaxSize()
-                .clickable { showBigImage = false }) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clickable { showBigImage = false }
+            ) {
                 AsyncImage(
                     model = usuario.fotoPerfil,
                     contentDescription = null,
@@ -990,183 +1005,381 @@ fun PerfilScreen(
             }
         }
     }
+
+    val dividerColor = Color.White.copy(alpha = 0.12f)
+    val cardShape = RoundedCornerShape(
+        topStart = 18.dp,
+        topEnd = 18.dp,
+        bottomStart = 18.dp,
+        bottomEnd = 36.dp
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background) // DeepBlack
-            .padding(24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp, vertical = 16.dp)
     ) {
+        // Cabecera igual que en Biblioteca de Juegos y Hall of Fame
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 6.dp, bottom = 22.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "Perfil",
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextWhite,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-        Spacer(modifier = Modifier.height(24.dp))
-        Box(contentAlignment = Alignment.BottomEnd) {
-            //si hay foto usa la foto sino un icono predeterminado
-            if (usuario?.fotoPerfil != null) {
-                AsyncImage(
-                    model = usuario.fotoPerfil,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .clickable { showMenu = true } // Abre menú
-                        .border(2.dp, NeonPurple, androidx.compose.foundation.shape.CircleShape)
+        // Tarjeta de identificación de usuario
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(cardShape)
+                .background(
+                    Brush.linearGradient(
+                        colors = listOf(
+                            NeonPurple,
+                            Color(0xFFA06AF7)
+                        )
+                    )
                 )
-            } else {
-                Image(
-                    imageVector = Icons.Filled.Person,
-                    contentDescription = "Avatar",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(120.dp)
-                        .clip(androidx.compose.foundation.shape.CircleShape)
-                        .clickable { showMenu = true } // Abre menú
-                        .background(Color.DarkGray)
-                        .border(2.dp, NeonPurple, androidx.compose.foundation.shape.CircleShape)
-                        .padding(10.dp),
-                    colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color.LightGray)
-                )
-            }
-            //menu desplegable foto
-            DropdownMenu(
-                expanded = showMenu,
-                onDismissRequest = { showMenu = false },
+        ) {
+            Column(
                 modifier = Modifier
-                    .background(DeepBlack)
-                    .border(1.dp, NeonPurple, RoundedCornerShape(4.dp))
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp)
             ) {
-                // ver en grande
-                DropdownMenuItem(
-                    text = { Text("Ver en grande 👁️", color = TextWhite) },
-                    onClick = {
-                        showMenu = false
-                        if (usuario?.fotoPerfil != null) {
-                            showBigImage = true
-                        } else {
-                            Toast.makeText(
-                                context,
-                                "No tienes foto puesta",
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
+                // Cabecera de la tarjeta
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "IDENTIFICACIÓN",
+                        fontFamily = MontserratFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        letterSpacing = 1.2.sp,
+                        color = DeepBlack.copy(alpha = 0.78f)
+                    )
+                    Text(
+                        text = codigoJugador,
+                        fontFamily = OrbitronFont,
+                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.8.sp,
+                        color = DeepBlack.copy(alpha = 0.78f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = DeepBlack.copy(alpha = 0.22f)
                 )
-                // cambiar foto
-                DropdownMenuItem(
-                    text = { Text("Cambiar foto 📸", color = NeonPurple) },
-                    onClick = {
-                        showMenu = false
-                        // Lanzamos el selector para que busque solo imagenes
-                        launcher.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                Spacer(modifier = Modifier.height(14.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 12.dp)
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.Bottom
+                        ) {
+                            Text(
+                                text = "Nivel ",
+                                fontFamily = MontserratFont,
+                                fontWeight = FontWeight.Medium,
+                                fontSize = 13.sp,
+                                color = DeepBlack.copy(alpha = 0.82f),
+                                modifier = Modifier.padding(bottom = 3.dp)
                             )
+                            Text(
+                                text = "$nivelActual",
+                                fontFamily = OrbitronFont,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 24.sp,
+                                color = DeepBlack
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
+                        Text(
+                            text = "@${usuario?.username ?: "Gamer"}",
+                            fontFamily = OrbitronFont,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 20.sp,
+                            lineHeight = 23.sp,
+                            color = DeepBlack,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = usuario?.name ?: "Desconocido",
+                            fontFamily = MontserratFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 13.sp,
+                            color = DeepBlack.copy(alpha = 0.78f),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+
+                        Spacer(modifier = Modifier.height(14.dp))
+
+                        // Barra de progreso real hacia el siguiente nivel
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(4.dp)
+                                .clip(RoundedCornerShape(2.dp))
+                                .background(DeepBlack.copy(alpha = 0.16f))
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(progresoNivel)
+                                    .fillMaxHeight()
+                                    .clip(RoundedCornerShape(2.dp))
+                                    .background(DeepBlack)
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        Text(
+                            text = "${(progresoNivel * 100).toInt()}% para nivel ${nivelActual + 1}",
+                            fontFamily = MontserratFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.sp,
+                            color = DeepBlack.copy(alpha = 0.72f)
                         )
                     }
-                )
-                // eliminar foto
-                DropdownMenuItem(
-                    text = { Text("Eliminar foto 🗑️", color = Color(0xFFFF4D4D)) },
-                    onClick = {
-                        showMenu = false
-                        viewModel.actualizarFotoPerfil(null) // Ponemos null en la BBDD
-                        Toast.makeText(context, "Foto borrada", Toast.LENGTH_SHORT).show()
+
+                    // Visor recto con foto de perfil (o cuadrado/cruz si no hay foto)
+                    Box(
+                        modifier = Modifier
+                            .size(94.dp)
+                            .clickable { showMenu = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        // Esquinas rectas del visor
+                        Canvas(modifier = Modifier.matchParentSize()) {
+                            val bracketColor = VividPurple.copy(alpha = 0.45f)
+                            val strokeW = 2.dp.toPx()
+                            val len = size.minDimension * 0.22f
+                            val pad = strokeW / 2f
+
+                            drawLine(bracketColor, Offset(pad, pad), Offset(pad + len, pad), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(pad, pad), Offset(pad, pad + len), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(size.width - pad, pad), Offset(size.width - pad - len, pad), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(size.width - pad, pad), Offset(size.width - pad, pad + len), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(pad, size.height - pad), Offset(pad + len, size.height - pad), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(pad, size.height - pad), Offset(pad, size.height - pad - len), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad - len, size.height - pad), strokeW, StrokeCap.Square)
+                            drawLine(bracketColor, Offset(size.width - pad, size.height - pad), Offset(size.width - pad, size.height - pad - len), strokeW, StrokeCap.Square)
+                        }
+
+                        if (usuario?.fotoPerfil != null) {
+                            AsyncImage(
+                                model = usuario.fotoPerfil,
+                                contentDescription = "Avatar",
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(8.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .border(1.5.dp, DeepBlack.copy(alpha = 0.55f), RoundedCornerShape(8.dp))
+                            )
+                        } else {
+                            // Cruz recta cuando no hay foto
+                            Canvas(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(14.dp)
+                            ) {
+                                val crossColor = VividPurple.copy(alpha = 0.36f)
+                                val borderColor = VividPurple.copy(alpha = 0.55f)
+                                val cx = size.width / 2f
+                                val cy = size.height / 2f
+                                val arm = size.minDimension * 0.42f
+                                val thick = arm * 0.62f
+
+                                drawLine(crossColor, Offset(cx - arm, cy), Offset(cx + arm, cy), thick, StrokeCap.Butt)
+                                drawLine(crossColor, Offset(cx, cy - arm), Offset(cx, cy + arm), thick, StrokeCap.Butt)
+                                drawCircle(
+                                    color = NeonPurple.copy(alpha = 0.85f),
+                                    radius = thick * 0.24f,
+                                    center = Offset(cx, cy)
+                                )
+                                drawRect(
+                                    color = borderColor,
+                                    topLeft = Offset(cx - arm, cy - thick / 2f),
+                                    size = androidx.compose.ui.geometry.Size(arm * 2f, thick),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                                )
+                                drawRect(
+                                    color = borderColor,
+                                    topLeft = Offset(cx - thick / 2f, cy - arm),
+                                    size = androidx.compose.ui.geometry.Size(thick, arm * 2f),
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 1.dp.toPx())
+                                )
+                            }
+                        }
+
+                        //menu desplegable foto
+                        DropdownMenu(
+                            expanded = showMenu,
+                            onDismissRequest = { showMenu = false },
+                            modifier = Modifier
+                                .background(DeepBlack)
+                                .border(1.dp, NeonPurple, RoundedCornerShape(4.dp))
+                        ) {
+                            // ver en grande
+                            DropdownMenuItem(
+                                text = { Text("Ver en grande 👁️", color = TextWhite) },
+                                onClick = {
+                                    showMenu = false
+                                    if (usuario?.fotoPerfil != null) {
+                                        showBigImage = true
+                                    } else {
+                                        Toast.makeText(
+                                            context,
+                                            "No tienes foto puesta",
+                                            Toast.LENGTH_SHORT
+                                        ).show()
+                                    }
+                                }
+                            )
+                            // cambiar foto
+                            DropdownMenuItem(
+                                text = { Text("Cambiar foto 📸", color = NeonPurple) },
+                                onClick = {
+                                    showMenu = false
+                                    // Lanzamos el selector para que busque solo imagenes
+                                    launcher.launch(
+                                        androidx.activity.result.PickVisualMediaRequest(
+                                            androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly
+                                        )
+                                    )
+                                }
+                            )
+                            // eliminar foto
+                            DropdownMenuItem(
+                                text = { Text("Eliminar foto 🗑️", color = Color(0xFFFF4D4D)) },
+                                onClick = {
+                                    showMenu = false
+                                    viewModel.actualizarFotoPerfil(null) // Ponemos null en la BBDD
+                                    Toast.makeText(context, "Foto borrada", Toast.LENGTH_SHORT).show()
+                                }
+                            )
+                        }
                     }
-                )
-            }
-            //bolita para mostrar nivel
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .background(NeonPurple, androidx.compose.foundation.shape.CircleShape)
-                    .border(
-                        2.dp,
-                        DeepBlack,
-                        androidx.compose.foundation.shape.CircleShape
-                    ), // Borde negro para separar
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "${nivelCalculado.toInt()}",
-                    color = DeepBlack,
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 14.sp
-                )
+                }
             }
         }
 
         Spacer(modifier = Modifier.height(16.dp))
-        // Textos de Nombre
-        Text(
-            text = "@${usuario?.username ?: "Gamer"}",
-            style = MaterialTheme.typography.titleLarge,
-            color = TextWhite,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            text = usuario?.name ?: "Desconocido",
-            style = MaterialTheme.typography.bodyMedium,
-            color = NeonPurple
-        )
 
-        Spacer(modifier = Modifier.height(24.dp))
-
-        //Estadisticas
+        // Estadísticas con separadores finos
+        HorizontalDivider(thickness = 1.dp, color = dividerColor)
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(IntrinsicSize.Min),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // juegos completados
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
                 number = "$juegosCompletados",
-                label = "Juegos Completados",
-                color = StatusYellow // Amarillo
+                label = "Completados",
+                color = TextWhite
             )
-            // tiempo total
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 10.dp),
+                thickness = 1.dp,
+                color = dividerColor
+            )
             CartaEstadistica(
                 modifier = Modifier.weight(1f),
-                number = "${horasBonitas}h",
-                label = "Tiempo Total",
-                color = NeonGreen // Verde
+                number = horasBonitas,
+                suffix = "h",
+                label = "Horas jugadas",
+                color = TextWhite
+            )
+            VerticalDivider(
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .padding(vertical = 10.dp),
+                thickness = 1.dp,
+                color = dividerColor
+            )
+            CartaEstadistica(
+                modifier = Modifier.weight(1f),
+                number = "${juegos.size}",
+                label = "En colección",
+                color = TextWhite
             )
         }
+        HorizontalDivider(thickness = 1.dp, color = dividerColor)
 
         Spacer(modifier = Modifier.height(32.dp))
 
+        // Sección de ajustes
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Ajustes",
+                    fontFamily = OrbitronFont,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 18.sp,
+                    color = TextWhite
+                )
+                Spacer(modifier = Modifier.width(14.dp))
+                HorizontalDivider(
+                    modifier = Modifier.weight(1f),
+                    thickness = 1.dp,
+                    color = dividerColor
+                )
+            }
 
-        //columna de ajustes
-        Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            Text(
-                text = "AJUSTES",
-                style = MaterialTheme.typography.labelMedium,
-                color = Color.Gray
-            )
+            Spacer(modifier = Modifier.height(14.dp))
 
-            // opciones del menu
+            HorizontalDivider(thickness = 1.dp, color = dividerColor)
             OpcionDePerfilItem(
-                icon = Icons.Default.Settings,
+                icon = Icons.Outlined.Settings,
                 text = "Configuración de Cuenta",
                 onClick = { navController.navigate("configuracion") }
             )
-            OpcionDePerfilItem(Icons.Default.Notifications, "Notificaciones")
-            OpcionDePerfilItem(Icons.Default.Security, "Privacidad")
-
-            // btn salir
+            HorizontalDivider(thickness = 1.dp, color = dividerColor)
             OpcionDePerfilItem(
-                icon = Icons.Default.ExitToApp,
-                text = "Cerrar Sesión",
+                icon = Icons.AutoMirrored.Outlined.ExitToApp,
+                text = "Cerrar sesión",
                 isDestructive = true,
                 onClick = {
                     showConfirmarCerrarSesion = true
                 }
             )
+            HorizontalDivider(thickness = 1.dp, color = dividerColor)
         }
-
     }
+
     if (showConfirmarCerrarSesion) {
         AlertDialog(
             onDismissRequest = { showConfirmarCerrarSesion = false },
@@ -1208,32 +1421,51 @@ fun CartaEstadistica(
     modifier: Modifier = Modifier,
     number: String,
     label: String,
-    color: Color
+    color: Color = TextWhite,
+    suffix: String = ""
 ) {
-    Card(
-
-        modifier = modifier.height(80.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-        border = BorderStroke(1.dp, color.copy(alpha = 0.3f))
+    Column(
+        modifier = modifier.padding(vertical = 16.dp, horizontal = 4.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Center,
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(
-                text = number,
-                style = MaterialTheme.typography.headlineSmall,
-                color = color,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = Color.Gray
-            )
-        }
+        Text(
+            text = buildAnnotatedString {
+                withStyle(
+                    SpanStyle(
+                        fontFamily = OrbitronFont,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 19.sp,
+                        color = color
+                    )
+                ) {
+                    append(number)
+                }
+                if (suffix.isNotEmpty()) {
+                    withStyle(
+                        SpanStyle(
+                            fontFamily = MontserratFont,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 12.sp,
+                            color = color.copy(alpha = 0.65f)
+                        )
+                    ) {
+                        append(" $suffix")
+                    }
+                }
+            },
+            maxLines = 1
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = label,
+            fontFamily = MontserratFont,
+            fontWeight = FontWeight.Normal,
+            fontSize = 11.sp,
+            color = TextWhite.copy(alpha = 0.6f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }
 
@@ -1244,51 +1476,45 @@ fun OpcionDePerfilItem(
     isDestructive: Boolean = false,
     onClick: () -> Unit = {}
 ) {
-    val colorContenido = if (isDestructive) Color(0xFFFF4D4D) else TextWhite
-    val colorIcono = if (isDestructive) Color(0xFFFF4D4D) else NeonPurple
+    val coralRed = Color(0xFFE07A7A)
+    val colorContenido = if (isDestructive) coralRed else TextWhite.copy(alpha = 0.90f)
+    val colorIcono = if (isDestructive) coralRed.copy(alpha = 0.90f) else TextWhite.copy(alpha = 0.55f)
 
-    Card(
-        onClick = onClick,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp)
+            .clickable(onClick = onClick)
+            .padding(vertical = 18.dp, horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            // icono izquierda
+        // icono izquierda
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colorIcono,
+            modifier = Modifier.size(21.dp)
+        )
+
+        Spacer(modifier = Modifier.width(14.dp))
+
+        // Texto
+        Text(
+            text = text,
+            fontFamily = MontserratFont,
+            fontWeight = FontWeight.Medium,
+            fontSize = 15.sp,
+            color = colorContenido,
+            modifier = Modifier.weight(1f)
+        )
+
+        // Flechita Derecha
+        if (!isDestructive) {
             Icon(
-                imageVector = icon,
+                imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
-                tint = colorIcono,
-                modifier = Modifier.size(24.dp)
+                tint = TextWhite.copy(alpha = 0.45f),
+                modifier = Modifier.size(20.dp)
             )
-
-            Spacer(modifier = Modifier.width(16.dp))
-
-            // Texto
-            Text(
-                text = text,
-                style = MaterialTheme.typography.bodyMedium,
-                color = contentColor,
-                modifier = Modifier.weight(1f) // Empuja la flecha a la derecha
-            )
-
-            // Flechita Derecha
-            if (!isDestructive) {
-                Icon(
-                    imageVector = Icons.Default.ChevronRight,
-                    contentDescription = null,
-                    tint = Color.Gray,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-
         }
     }
 }

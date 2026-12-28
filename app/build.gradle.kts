@@ -68,7 +68,7 @@ dependencies {
     implementation(libs.androidx.compose.foundation.layout)
     implementation(platform("com.google.firebase:firebase-bom:33.7.0"))
     implementation("com.google.firebase:firebase-auth-ktx")
-    val room_version = "2.6.1"
+    val room_version = "2.8.5"
 
 // El motor de la base de datos
     implementation("androidx.room:room-runtime:$room_version")

@@ -14,6 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -42,6 +43,10 @@ fun ConfiguracionScreen(
     var showModoImportacionDialog by remember { mutableStateOf(false) }
     var uriZipPendiente by remember { mutableStateOf<Uri?>(null) }
     var procesandoZip by remember { mutableStateOf(false) }
+
+    var campoEditando by remember { mutableStateOf<String?>(null) } // "nombre" o "nick"
+    var textoEditando by remember { mutableStateOf("") }
+    var guardandoPerfil by remember { mutableStateOf(false) }
 
     val exportarZipLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
@@ -132,6 +137,99 @@ fun ConfiguracionScreen(
                     color = TextWhite,
                     fontWeight = FontWeight.Bold
                 )
+            }
+        }
+
+        Text(
+            text = "DATOS DEL PERFIL",
+            style = MaterialTheme.typography.labelMedium,
+            color = Color.Gray
+        )
+
+        Card(
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Nombre",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NeonPurple
+                        )
+                        Text(
+                            text = usuario?.name?.ifBlank { "Sin nombre" } ?: "Sin nombre",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(
+                        enabled = !guardandoPerfil && !procesandoZip,
+                        onClick = {
+                            textoEditando = usuario?.name.orEmpty()
+                            campoEditando = "nombre"
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar nombre",
+                            tint = NeonPurple
+                        )
+                    }
+                }
+
+                HorizontalDivider(
+                    thickness = 1.dp,
+                    color = Color.White.copy(alpha = 0.08f)
+                )
+
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(2.dp)
+                    ) {
+                        Text(
+                            text = "Nick / Gamer Tag",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = NeonPurple
+                        )
+                        Text(
+                            text = if (!usuario?.username.isNullOrBlank()) "@${usuario.username}" else "Sin nick",
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = TextWhite,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    IconButton(
+                        enabled = !guardandoPerfil && !procesandoZip,
+                        onClick = {
+                            textoEditando = usuario?.username.orEmpty()
+                            campoEditando = "nick"
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Edit,
+                            contentDescription = "Editar nick",
+                            tint = NeonPurple
+                        )
+                    }
+                }
             }
         }
 
@@ -399,6 +497,120 @@ fun ConfiguracionScreen(
                         modifier = Modifier.align(Alignment.CenterHorizontally)
                     ) {
                         Text("Cancelar", color = Color.Gray)
+                    }
+                }
+            }
+        }
+    }
+
+    // Diálogo para editar nombre o nick con las mismas validaciones que el registro
+    campoEditando?.let { campo ->
+        val esNombre = campo == "nombre"
+        val titulo = if (esNombre) "Editar nombre" else "Editar nick"
+        val etiqueta = if (esNombre) "Nombre (máx. 17)" else "Nick / Gamer Tag (máx. 17)"
+        val valorActual = if (esNombre) usuario?.name.orEmpty() else usuario?.username.orEmpty()
+        val hayCambio = textoEditando.trim() != valorActual
+
+        Dialog(
+            onDismissRequest = {
+                if (!guardandoPerfil) campoEditando = null
+            }
+        ) {
+            Surface(
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Text(
+                        text = titulo,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = TextWhite,
+                        fontWeight = FontWeight.Bold
+                    )
+
+                    OutlinedTextField(
+                        value = textoEditando,
+                        onValueChange = { if (it.length <= 17) textoEditando = it },
+                        label = { Text(etiqueta) },
+                        supportingText = { Text("${textoEditando.length}/17", color = Color.Gray) },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        enabled = !guardandoPerfil
+                    )
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        TextButton(
+                            enabled = !guardandoPerfil,
+                            onClick = { campoEditando = null },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp)
+                        ) {
+                            Text("Cancelar", color = Color.Gray)
+                        }
+
+                        Button(
+                            enabled = hayCambio && !guardandoPerfil,
+                            onClick = {
+                                val limpio = textoEditando.trim()
+                                val errorValidacion = when {
+                                    limpio.isEmpty() ->
+                                        if (esNombre) "El nombre no puede estar vacío" else "El nick no puede estar vacío"
+                                    limpio.length > 17 ->
+                                        "Máximo 17 caracteres"
+                                    esNombre && !esNombreValido(limpio) ->
+                                        "El nombre solo puede llevar letras, números y espacios (sin símbolos ni paréntesis)"
+                                    !esNombre && !esNickValido(limpio) ->
+                                        "El nick solo puede llevar letras, números y guion bajo (_)"
+                                    else -> null
+                                }
+
+                                if (errorValidacion != null) {
+                                    Toast.makeText(context, errorValidacion, Toast.LENGTH_LONG).show()
+                                } else {
+                                    val nuevoNombre = if (esNombre) limpio else usuario?.name.orEmpty()
+                                    val nuevoNick = if (esNombre) usuario?.username.orEmpty() else limpio
+                                    guardandoPerfil = true
+                                    viewModel.actualizarPerfilUsuario(
+                                        nuevoNombre = nuevoNombre,
+                                        nuevoUsername = nuevoNick,
+                                        onSuccess = {
+                                            guardandoPerfil = false
+                                            campoEditando = null
+                                            Toast.makeText(
+                                                context,
+                                                if (esNombre) "Nombre actualizado" else "Nick actualizado",
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        },
+                                        onError = { msg ->
+                                            guardandoPerfil = false
+                                            Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                        }
+                                    )
+                                }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(48.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = NeonPurple,
+                                contentColor = DeepBlack
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(
+                                text = if (guardandoPerfil) "Guardando..." else "Guardar",
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
                 }
             }

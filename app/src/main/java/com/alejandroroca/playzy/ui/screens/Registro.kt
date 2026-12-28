@@ -31,12 +31,12 @@ import com.alejandroroca.playzy.ui.theme.PlayZyTheme
 import com.alejandroroca.playzy.ui.theme.TextWhite
 import com.alejandroroca.playzy.ui.viewmodel.JuegoViewModel
 
-private fun esNombreValido(texto: String): Boolean {
+internal fun esNombreValido(texto: String): Boolean {
     // Letras (incluye tildes y ñ), números y espacios; sin paréntesis ni símbolos raros
     return texto.matches(Regex("^[\\p{L}\\p{N} ]+$"))
 }
 
-private fun esNickValido(texto: String): Boolean {
+internal fun esNickValido(texto: String): Boolean {
     // Solo letras, números y guion bajo '_' (sin espacios, paréntesis ni símbolos)
     return texto.matches(Regex("^[a-zA-Z0-9_]+$"))
 }
