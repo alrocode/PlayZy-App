@@ -82,6 +82,7 @@ object RetrofitClient {
     val backupApi: BackupApiService by lazy {
         Retrofit.Builder()
             .baseUrl(BACKUP_URL)
+            .client(client)
             .addConverterFactory(GsonConverterFactory.create())
             .build()
             .create(BackupApiService::class.java)
