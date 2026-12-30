@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="screenshots/logo_playzy.png" alt="PlayZy Logo" width="128" />
+  <img src="screenshots/logo_playzy.png" alt="PlayZy Logo" width="180" />
   <h1>PlayZy</h1>
   <p><strong>Android game library & session tracker built with Kotlin and Jetpack Compose.</strong></p>
 
