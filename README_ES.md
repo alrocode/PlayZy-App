@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/alrocode/PlayZy-App/releases"><strong>📥 Descargar APP (v1.0.0)</strong></a>
+    <a href="https://github.com/alrocode/PlayZy-App/releases"><strong>Descargar APP (v1.0.0)</strong></a>
   </p>
 </div>
 
@@ -69,7 +69,6 @@
 
 ---
 
-## 📥 Instalación
-1. Descarga el APK firmado (`PlayZy-v1.0.0.apk`) desde la página de [Releases](https://github.com/alrocode/PlayZy-App/releases/tag/v1.0.0).
-2. Ábrelo en tu dispositivo Android y permite instalar desde orígenes desconocidos si te lo pide.
-3. En Android 13+, concede el permiso de notificaciones para ver el cronómetro de la sesión activa en la barra de notificaciones.
+## Instalación
+1. Descarga el APK (`PlayZy-v1.0.0.apk`) desde la página de [Releases](https://github.com/alrocode/PlayZy-App/releases/tag/v1.0.0).
+2. Ábrelo en tu dispositivo Android y permite instalar desde orígenes desconocidos si lo pide.
