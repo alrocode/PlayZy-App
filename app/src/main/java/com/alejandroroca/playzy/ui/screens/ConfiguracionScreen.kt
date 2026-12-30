@@ -534,7 +534,11 @@ fun ConfiguracionScreen(
 
                     OutlinedTextField(
                         value = textoEditando,
-                        onValueChange = { if (it.length <= 17) textoEditando = it },
+                        onValueChange = {
+                            if (it.length <= 17 || it.length < textoEditando.length) {
+                                textoEditando = it
+                            }
+                        },
                         label = { Text(etiqueta) },
                         supportingText = { Text("${textoEditando.length}/17", color = Color.Gray) },
                         modifier = Modifier.fillMaxWidth(),

@@ -479,7 +479,8 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                     onClick = { showModoMenu = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         imageVector = if (modoVista == "Detallado") Icons.Default.ViewList else Icons.Default.GridView,
@@ -487,11 +488,13 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                         tint = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = modoVista,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -540,7 +543,8 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                     onClick = { showOrdenMenu = true },
                     modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.surface),
-                    shape = RoundedCornerShape(8.dp)
+                    shape = RoundedCornerShape(8.dp),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp)
                 ) {
                     Icon(
                         Icons.Default.Sort,
@@ -548,11 +552,13 @@ fun BibliotecaJuegosScreen(navController: NavController, viewModel: JuegoViewMod
                         tint = if (esOrdenPersonalizado) NeonPurple else MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.size(18.dp)
                     )
-                    Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = if (esOrdenPersonalizado) criterioOrden else "Orden: Recientes",
                         color = if (esOrdenPersonalizado) NeonPurple else MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
