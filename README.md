@@ -1,5 +1,5 @@
-<div align="center">
-  <img src="docs/logo.png" alt="PlayZy Logo" width="120" />
+<img width="2048" height="2048" alt="logo_playzy" src="https://github.com/user-attachments/assets/9e768e49-e9e3-4f98-bdc3-431e61ab27fe" /><div align="center">
+  <img src="screenshots/logo_playzy.png" alt="PlayZy Logo" width="120" />
   <h1>PlayZy</h1>
   <p><strong>Android game library & session tracker built with Kotlin and Jetpack Compose.</strong></p>
 
