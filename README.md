@@ -1,5 +1,5 @@
 <div align="center">
-  <!-- <img src="docs/logo.png" alt="PlayZy Logo" width="120" /> -->
+  <img src="docs/logo.png" alt="PlayZy Logo" width="120" />
   <h1>PlayZy</h1>
   <p><strong>Android game library & session tracker built with Kotlin and Jetpack Compose.</strong></p>
 
@@ -32,9 +32,10 @@
 
 ## ✨ Features
 - **📚 Library** — Organize your games with search, custom views, and sorting.
+- **🔎 Game Search** — Look up games instead of filling everything in manually.
 - **🏆 Hall of Fame** — Dedicated section for viewing your completed games.
 - **⏱️ Play Zone** — Track sessions with a live timer, game picker wheel, and notification bar status.
-- **🖼️ Cover Editor** — Adjust and customize game covers directly in the app.
+- **🖼️ Cover Editor** — Basic cropping and framing for game covers.
 - **💾 Backup & Restore** — Export and import your entire data as a `.zip` file.
 
 ## 📥 Installation
