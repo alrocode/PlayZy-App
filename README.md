@@ -24,19 +24,26 @@
 ## 📱 Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/library.png" width="22%" alt="Library" />
-  <img src="docs/screenshots/playzone.png" width="22%" alt="Play Zone" />
-  <img src="docs/screenshots/halloffame.png" width="22%" alt="Hall of Fame" />
-  <img src="docs/screenshots/editor.png" width="22%" alt="Cover Editor" />
+  <img src="docs/screenshots/library.png" width="23%" alt="Library" />
+  <img src="docs/screenshots/search.png" width="23%" alt="Game Search" />
+  <img src="docs/screenshots/wheel.png" width="23%" alt="Play Zone Wheel" />
+  <img src="docs/screenshots/timer.png" width="23%" alt="Session Timer" />
+</p>
+<p align="center">
+  <img src="docs/screenshots/halloffame.png" width="23%" alt="Hall of Fame" />
+  <img src="docs/screenshots/profile.png" width="23%" alt="Profile" />
+  <img src="docs/screenshots/settings.png" width="23%" alt="Account & Backup" />
+  <img src="docs/screenshots/notification.png" width="23%" alt="Live Notification" />
 </p>
 
-## ✨ Features
-- **📚 Library** — Organize your games with search, custom views, and sorting.
-- **🔎 Game Search** — Look up games instead of filling everything in manually.
-- **🏆 Hall of Fame** — Dedicated section for viewing your completed games.
-- **⏱️ Play Zone** — Track sessions with a live timer, game picker wheel, and notification bar status.
-- **🖼️ Cover Editor** — Basic cropping and framing for game covers.
-- **💾 Backup & Restore** — Export and import your entire data as a `.zip` file.
+- **Library:** Save all your favorite games, filter by status, and sort your collection.
+- **Game Search:** Automatically look up the game you want to add instead of typing it manually.
+- **Play Zone (Wheel):** Can't pick what to play? Leave it to chance and let the wheel decide.
+- **Play Zone (Timer):** Track your gaming sessions in real time with pause and quick finish.
+- **Hall of Fame:** Rate and rank completed games so you remember which ones are worth it.
+- **Profile:** Check your level, playtime, and overall progress at a glance.
+- **Settings & Backup:** Keep your profile data safe and export/import `.zip` backups so nothing gets lost.
+- **Notification Shade:** Control your active session from the notification bar without opening the app.
 
 ## 📥 Installation
 1. Download the signed APK (`PlayZy-v1.0.0.apk`) from the [Releases](../../releases) page.
