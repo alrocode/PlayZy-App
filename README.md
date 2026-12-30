@@ -15,7 +15,7 @@
   </p>
 
   <p>
-    <a href="https://github.com/alrocode/PlayZy-App/releases"><strong>📥 Download APP (v1.0.0)</strong></a>
+    <a href="https://github.com/alrocode/PlayZy-App/releases"><strong>Download APP (v1.0.0)</strong></a>
   </p>
 </div>
 
@@ -69,7 +69,6 @@
 
 ---
 
-## 📥 Installation
-1. Download the signed APK (`PlayZy-v1.0.0.apk`) from the [Releases](https://github.com/alrocode/PlayZy-App/releases/tag/v1.0.0) page.
+## Installation
+1. Download the APK (`PlayZy-v1.0.0.apk`) from the [Releases](https://github.com/alrocode/PlayZy-App/releases/tag/v1.0.0) page.
 2. Open it on your Android device and allow installation from unknown sources if prompted.
-3. On Android 13+, grant notification permission to see the active session timer in the notification bar.
