@@ -24,16 +24,16 @@
 ## 📱 Screenshots
 
 <p align="center">
-  <img src="docs/screenshots/library.png" width="23%" alt="Library" />
-  <img src="docs/screenshots/search.png" width="23%" alt="Game Search" />
-  <img src="docs/screenshots/wheel.png" width="23%" alt="Play Zone Wheel" />
-  <img src="docs/screenshots/timer.png" width="23%" alt="Session Timer" />
+  <img src="screenshots/library.jpg" width="23%" alt="Library" />
+  <img src="screenshots/search.jpg" width="23%" alt="Game Search" />
+  <img src="screenshots/wheel.jpg" width="23%" alt="Play Zone Wheel" />
+  <img src="screenshots/timer.jpg" width="23%" alt="Session Timer" />
 </p>
 <p align="center">
-  <img src="docs/screenshots/halloffame.png" width="23%" alt="Hall of Fame" />
-  <img src="docs/screenshots/profile.png" width="23%" alt="Profile" />
-  <img src="docs/screenshots/settings.png" width="23%" alt="Account & Backup" />
-  <img src="docs/screenshots/notification.png" width="23%" alt="Live Notification" />
+  <img src="screenshots/halloffame.jpg" width="23%" alt="Hall of Fame" />
+  <img src="screenshots/profile.jpg" width="23%" alt="Profile" />
+  <img src="screenshots/settings.jpg" width="23%" alt="Account & Backup" />
+  <img src="screenshots/notification.jpg" width="23%" alt="Live Notification" />
 </p>
 
 - **Library:** Save all your favorite games, filter by status, and sort your collection.
